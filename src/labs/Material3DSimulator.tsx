@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { ThreeCanvas, ThreeSceneContext, ThreeSceneController } from '../components/ThreeCanvas';
 
 const SYMBOLS =
@@ -127,7 +128,7 @@ function periodicPos(z: number): [number, number] {
 }
 
 const LNMAX = Math.log(50000);
-const T2slider = (T: number) => Math.round((1000 * Math.log(Math.max(1, T))) / LNMAX);
+const T2slider = (T: number) => Math.min(1000, Math.max(0, Math.round((1000 * Math.log(Math.max(1, T))) / LNMAX)));
 const slider2lnT = (s: number) => (s / 1000) * LNMAX;
 const STATE_NAMES = ['صلب', 'سائل', 'غاز', 'بلازما'] as const;
 const STATE_COLORS = ['#9ad0ff', '#38d9a9', '#ffd43b', '#ff6bd6'] as const;
@@ -170,6 +171,7 @@ export const Material3DSimulator: React.FC<Material3DSimulatorProps> = ({
   const [expMode, setExpMode] = useState<0 | 1 | 2>(0);
   const [tableOpen, setTableOpen] = useState<boolean>(false);
   const [pickSecondMode, setPickSecondMode] = useState<boolean>(false);
+  const [mobileControlsOpen, setMobileControlsOpen] = useState<boolean>(false);
 
   // Atom editor state
   const [atomCfg, setAtomCfg] = useState(() => ({
@@ -1068,10 +1070,323 @@ export const Material3DSimulator: React.FC<Material3DSimulatorProps> = ({
     [atomCfg.z, openAtomZoom],
   );
 
+  const renderControlsBody = () => (
+    <>
+      {/* Element summary */}
+      <div className="rounded-xl border border-slate-800 bg-[#101c34] p-2.5 leading-relaxed text-slate-300">
+        <div className="flex items-center justify-between gap-2">
+          <strong className="text-sm text-white">
+            {activeElement.n} ({activeElement.s})
+          </strong>
+          <button
+            type="button"
+            onClick={() => {
+              openAtomZoom(el);
+              setMobileControlsOpen(false);
+            }}
+            className="min-h-[36px] rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-500 cursor-pointer"
+          >
+            تكبير للذرة ⚛
+          </button>
+        </div>
+        <div className="mt-1 text-[11px] text-slate-400">
+          انصهار: {Math.round(hud.mp)} K ({Math.round(hud.mp - 273.15)}°C) · غليان:{' '}
+          {Math.round(hud.bp)} K ({Math.round(hud.bp - 273.15)}°C) · تأين: ≈{Math.round(hud.tp)} K
+        </div>
+      </div>
+
+      {/* Atom Editor when zoomed */}
+      {zoomAtom && (
+        <div className="rounded-xl border border-sky-800 bg-[#0e1a33] p-2.5 space-y-2">
+          <div className="text-xs font-bold text-sky-300">التحكم بمكونات الذرة والتفاعلات النووية</div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {atomControlsList.map((btn) => (
+              <button
+                key={btn.label}
+                type="button"
+                onClick={() => {
+                  btn.fn();
+                  if (btn.label !== 'إعادة الذرة') {
+                    pushNote(btn.t, btn.b, '#ffd43b');
+                  }
+                }}
+                className="min-h-[38px] rounded-lg border border-slate-700 bg-[#16264a] px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1f3a72] cursor-pointer"
+              >
+                {btn.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Quick Action Row */}
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={() => {
+            setPickSecondMode(false);
+            setMobileControlsOpen(false);
+            setTableOpen(true);
+          }}
+          className="min-h-[40px] flex-1 rounded-lg border border-slate-700 bg-[#16264a] px-2.5 py-2 font-bold text-white hover:bg-[#1f3a72] cursor-pointer"
+        >
+          الجدول الدوري (118)
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            simRef.current.shakeTrigger++;
+          }}
+          className="min-h-[40px] rounded-lg border border-slate-700 bg-[#16264a] px-3 py-2 font-bold text-white hover:bg-[#1f3a72] cursor-pointer"
+        >
+          رجّ
+        </button>
+        <button
+          type="button"
+          onClick={() => setAutoRotate((r) => !r)}
+          className={`min-h-[40px] rounded-lg border px-3 py-2 font-bold cursor-pointer ${
+            autoRotate
+              ? 'border-sky-400 bg-sky-600/30 text-sky-200'
+              : 'border-slate-700 bg-[#16264a] text-slate-300'
+          }`}
+        >
+          دوران
+        </button>
+      </div>
+
+      {/* View Mode Switch */}
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => {
+            setZoomAtom(false);
+            setExpMode(0);
+            setMacro(true);
+          }}
+          className={`min-h-[38px] rounded-lg border py-1.5 font-bold cursor-pointer ${
+            macro && !zoomAtom && !expMode
+              ? 'border-sky-400 bg-sky-600 text-white'
+              : 'border-slate-700 bg-[#16264a] text-slate-300'
+          }`}
+        >
+          عين مجردة
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setZoomAtom(false);
+            setExpMode(0);
+            setMacro(false);
+          }}
+          className={`min-h-[38px] rounded-lg border py-1.5 font-bold cursor-pointer ${
+            !macro && !zoomAtom && !expMode
+              ? 'border-sky-400 bg-sky-600 text-white'
+              : 'border-slate-700 bg-[#16264a] text-slate-300'
+          }`}
+        >
+          جزيئات (512)
+        </button>
+      </div>
+
+      {/* Sliders */}
+      <div className="space-y-2">
+        <div>
+          <div className="flex justify-between text-[11px]">
+            <span>درجة الحرارة</span>
+            <strong dir="ltr" className="text-sky-300 font-mono-num">
+              {hud.T.toFixed(hud.T < 100 ? 1 : 0)} K | {(hud.T - 273.15).toFixed(0)} °C
+            </strong>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={1000}
+            step={1}
+            value={sliderT}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              setSliderT(v);
+              simRef.current.tgtT = null;
+              simRef.current.lnT = slider2lnT(v);
+            }}
+            className="w-full accent-sky-400 touch-manipulation cursor-pointer"
+          />
+        </div>
+
+        <div>
+          <div className="flex justify-between text-[11px]">
+            <span>الضغط</span>
+            <strong dir="ltr" className="text-sky-300 font-mono-num">
+              {hud.P.toFixed(2)} atm
+            </strong>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={1000}
+            step={1}
+            value={sliderP}
+            onChange={(e) => setSliderP(Number(e.target.value))}
+            className="w-full accent-sky-400 touch-manipulation cursor-pointer"
+          />
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 pt-1">
+          <div>
+            <div className="text-[10px] text-slate-400">كهربائي {eSlider * 10}V</div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={eSlider}
+              onChange={(e) => setESlider(Number(e.target.value))}
+              className="w-full accent-sky-400 touch-manipulation cursor-pointer"
+            />
+          </div>
+          <div>
+            <div className="text-[10px] text-slate-400">مغناطيسي {((bSlider / 100) * 2).toFixed(1)}T</div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={bSlider}
+              onChange={(e) => setBSlider(Number(e.target.value))}
+              className="w-full accent-sky-400 touch-manipulation cursor-pointer"
+            />
+          </div>
+          <div>
+            <div className="text-[10px] text-slate-400">ميكروويف {wSlider}%</div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={wSlider}
+              onChange={(e) => setWSlider(Number(e.target.value))}
+              className="w-full accent-sky-400 touch-manipulation cursor-pointer"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Thermal Presets */}
+      <div>
+        <div className="mb-1 text-[11px] font-bold text-sky-300">تجارب حرارية سريعة</div>
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { label: 'تجميد', fn: () => setTempDirect(hud.mp * 0.6) },
+            { label: 'صهر', fn: () => setTempDirect(hud.mp * 1.12) },
+            { label: 'غليان', fn: () => setTempDirect(hud.bp * 1.08) },
+            { label: 'بلازما', fn: () => setTempDirect(hud.tp * 1.08) },
+            { label: '25°C', fn: () => setTempDirect(298) },
+          ].map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={p.fn}
+              className="min-h-[34px] rounded-lg border border-slate-700 bg-[#16264a] px-2.5 py-1 text-[11px] font-semibold hover:bg-[#1f3a72] cursor-pointer"
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Second Material Mixing */}
+      <div className="rounded-xl border border-slate-800 bg-[#101c34] p-2 space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setPickSecondMode(true);
+              setMobileControlsOpen(false);
+              setTableOpen(true);
+            }}
+            className="min-h-[34px] rounded-lg border border-slate-700 bg-[#16264a] px-2.5 py-1 text-[11px] font-bold hover:bg-[#1f3a72] cursor-pointer"
+          >
+            + مادة ثانية: {el2 >= 0 ? ELEMENTS_118[el2].s : '—'}
+          </button>
+          <span className="font-mono-num text-[11px] text-sky-300">{mixPct}%</span>
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={mixPct}
+          onChange={(e) => setMixPct(Number(e.target.value))}
+          className="w-full accent-sky-400"
+        />
+      </div>
+
+      {/* Advanced Experiments */}
+      <div>
+        <div className="mb-1 text-[11px] font-bold text-sky-300">تطبيقات البلازما والمغناطيسية</div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              startPlasmaExp(1);
+              setMobileControlsOpen(false);
+            }}
+            className="min-h-[38px] rounded-lg border border-slate-700 bg-[#16264a] px-2 py-1.5 text-[11px] hover:bg-[#1f3a72] cursor-pointer"
+          >
+            علاج الأسنان بالبلازما
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              startPlasmaExp(2);
+              setMobileControlsOpen(false);
+            }}
+            className="min-h-[38px] rounded-lg border border-slate-700 bg-[#16264a] px-2 py-1.5 text-[11px] hover:bg-[#1f3a72] cursor-pointer"
+          >
+            تعقيم الماء بالبلازما
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setZoomAtom(false);
+              setExpMode(0);
+              setEl(18);
+              setTempDirect(300);
+              setESlider(100);
+              setMobileControlsOpen(false);
+            }}
+            className="min-h-[38px] rounded-lg border border-slate-700 bg-[#16264a] px-2 py-1.5 text-[11px] hover:bg-[#1f3a72] cursor-pointer"
+          >
+            مصباح بلازما (أرغون)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setZoomAtom(false);
+              setExpMode(0);
+              setEl(26);
+              setTempDirect(293);
+              setBSlider(90);
+              setMobileControlsOpen(false);
+            }}
+            className="min-h-[38px] rounded-lg border border-slate-700 bg-[#16264a] px-2 py-1.5 text-[11px] hover:bg-[#1f3a72] cursor-pointer"
+          >
+            مغناطة الحديد (Fe)
+          </button>
+        </div>
+      </div>
+
+      {/* Live Temperature Graph */}
+      <div>
+        <div className="mb-1 text-[11px] text-slate-400">منحنى تغيّر الحرارة والحالة</div>
+        <canvas ref={graphRef} className="h-[84px] w-full rounded-lg bg-[#080f20] border border-slate-800" />
+      </div>
+    </>
+  );
+
   return (
     <div className="relative flex flex-col lg:flex-row h-full w-full overflow-hidden bg-[#070b14] text-slate-100">
       {/* 3D Canvas Area */}
-      <div className="relative flex-1 min-h-[260px] overflow-hidden">
+      <div className="relative flex-1 min-h-[320px] overflow-hidden">
         <ThreeCanvas
           backgroundHex={0x070b14}
           fogDensity={0.014}
@@ -1150,299 +1465,61 @@ export const Material3DSimulator: React.FC<Material3DSimulatorProps> = ({
         </div>
       </div>
 
-      {/* Controls Sidebar / Bottom Panel */}
-      <aside className="w-full lg:w-[340px] shrink-0 max-h-[44dvh] lg:max-h-none overflow-y-auto xl-scroll border-t lg:border-t-0 lg:border-r border-slate-800 bg-[#0c1426] p-3 space-y-3 text-xs">
-        {/* Element summary */}
-        <div className="rounded-xl border border-slate-800 bg-[#101c34] p-2.5 leading-relaxed text-slate-300">
-          <div className="flex items-center justify-between gap-2">
-            <strong className="text-sm text-white">
-              {activeElement.n} ({activeElement.s})
-            </strong>
-            <button
-              type="button"
-              onClick={() => openAtomZoom(el)}
-              className="rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-sky-500 cursor-pointer"
-            >
-              تكبير للذرة ⚛
-            </button>
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            انصهار: {Math.round(hud.mp)} K ({Math.round(hud.mp - 273.15)}°C) · غليان:{' '}
-            {Math.round(hud.bp)} K ({Math.round(hud.bp - 273.15)}°C) · تأين: ≈{Math.round(hud.tp)} K
-          </div>
-        </div>
-
-        {/* Atom Editor when zoomed */}
-        {zoomAtom && (
-          <div className="rounded-xl border border-sky-800 bg-[#0e1a33] p-2.5 space-y-2">
-            <div className="text-xs font-bold text-sky-300">التحكم بمكونات الذرة والتفاعلات النووية</div>
-            <div className="grid grid-cols-3 gap-1.5">
-              {atomControlsList.map((btn) => (
-                <button
-                  key={btn.label}
-                  type="button"
-                  onClick={() => {
-                    btn.fn();
-                    if (btn.label !== 'إعادة الذرة') {
-                      pushNote(btn.t, btn.b, '#ffd43b');
-                    }
-                  }}
-                  className="rounded-lg border border-slate-700 bg-[#16264a] px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1f3a72] cursor-pointer"
-                >
-                  {btn.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Quick Action Row */}
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              setPickSecondMode(false);
-              setTableOpen(true);
-            }}
-            className="flex-1 rounded-lg border border-slate-700 bg-[#16264a] px-2.5 py-2 font-bold text-white hover:bg-[#1f3a72] cursor-pointer"
-          >
-            الجدول الدوري (118)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              simRef.current.shakeTrigger++;
-            }}
-            className="rounded-lg border border-slate-700 bg-[#16264a] px-3 py-2 font-bold text-white hover:bg-[#1f3a72] cursor-pointer"
-          >
-            رجّ
-          </button>
-          <button
-            type="button"
-            onClick={() => setAutoRotate((r) => !r)}
-            className={`rounded-lg border px-3 py-2 font-bold cursor-pointer ${
-              autoRotate
-                ? 'border-sky-400 bg-sky-600/30 text-sky-200'
-                : 'border-slate-700 bg-[#16264a] text-slate-300'
-            }`}
-          >
-            دوران
-          </button>
-        </div>
-
-        {/* View Mode Switch */}
-        <div className="grid grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              setZoomAtom(false);
-              setExpMode(0);
-              setMacro(true);
-            }}
-            className={`rounded-lg border py-1.5 font-bold cursor-pointer ${
-              macro && !zoomAtom && !expMode
-                ? 'border-sky-400 bg-sky-600 text-white'
-                : 'border-slate-700 bg-[#16264a] text-slate-300'
-            }`}
-          >
-            عين مجردة
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setZoomAtom(false);
-              setExpMode(0);
-              setMacro(false);
-            }}
-            className={`rounded-lg border py-1.5 font-bold cursor-pointer ${
-              !macro && !zoomAtom && !expMode
-                ? 'border-sky-400 bg-sky-600 text-white'
-                : 'border-slate-700 bg-[#16264a] text-slate-300'
-            }`}
-          >
-            جزيئات (512)
-          </button>
-        </div>
-
-        {/* Sliders */}
-        <div className="space-y-2">
-          <div>
-            <div className="flex justify-between text-[11px]">
-              <span>درجة الحرارة</span>
-              <strong dir="ltr" className="text-sky-300 font-mono-num">
-                {hud.T.toFixed(hud.T < 100 ? 1 : 0)} K | {(hud.T - 273.15).toFixed(0)} °C
-              </strong>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={1000}
-              value={sliderT}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                setSliderT(v);
-                simRef.current.tgtT = null;
-                simRef.current.lnT = slider2lnT(v);
-              }}
-              className="w-full accent-sky-400"
-            />
-          </div>
-
-          <div>
-            <div className="flex justify-between text-[11px]">
-              <span>الضغط</span>
-              <strong dir="ltr" className="text-sky-300 font-mono-num">
-                {hud.P.toFixed(2)} atm
-              </strong>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={1000}
-              value={sliderP}
-              onChange={(e) => setSliderP(Number(e.target.value))}
-              className="w-full accent-sky-400"
-            />
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 pt-1">
-            <div>
-              <div className="text-[10px] text-slate-400">كهربائي {eSlider * 10}V</div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={eSlider}
-                onChange={(e) => setESlider(Number(e.target.value))}
-                className="w-full accent-sky-400"
-              />
-            </div>
-            <div>
-              <div className="text-[10px] text-slate-400">مغناطيسي {((bSlider / 100) * 2).toFixed(1)}T</div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={bSlider}
-                onChange={(e) => setBSlider(Number(e.target.value))}
-                className="w-full accent-sky-400"
-              />
-            </div>
-            <div>
-              <div className="text-[10px] text-slate-400">ميكروويف {wSlider}%</div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={wSlider}
-                onChange={(e) => setWSlider(Number(e.target.value))}
-                className="w-full accent-sky-400"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Thermal Presets */}
-        <div>
-          <div className="mb-1 text-[11px] font-bold text-sky-300">تجارب حرارية سريعة</div>
-          <div className="flex flex-wrap gap-1.5">
-            {[
-              { label: 'تجميد', fn: () => setTempDirect(hud.mp * 0.6) },
-              { label: 'صهر', fn: () => setTempDirect(hud.mp * 1.12) },
-              { label: 'غليان', fn: () => setTempDirect(hud.bp * 1.08) },
-              { label: 'بلازما', fn: () => setTempDirect(hud.tp * 1.08) },
-              { label: '25°C', fn: () => setTempDirect(298) },
-            ].map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                onClick={p.fn}
-                className="rounded-lg border border-slate-700 bg-[#16264a] px-2.5 py-1 text-[11px] font-semibold hover:bg-[#1f3a72] cursor-pointer"
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Second Material Mixing */}
-        <div className="rounded-xl border border-slate-800 bg-[#101c34] p-2 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setPickSecondMode(true);
-                setTableOpen(true);
-              }}
-              className="rounded-lg border border-slate-700 bg-[#16264a] px-2.5 py-1 text-[11px] font-bold hover:bg-[#1f3a72] cursor-pointer"
-            >
-              + مادة ثانية: {el2 >= 0 ? ELEMENTS_118[el2].s : '—'}
-            </button>
-            <span className="font-mono-num text-[11px] text-sky-300">{mixPct}%</span>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={mixPct}
-            onChange={(e) => setMixPct(Number(e.target.value))}
-            className="w-full accent-sky-400"
-          />
-        </div>
-
-        {/* Advanced Experiments */}
-        <div>
-          <div className="mb-1 text-[11px] font-bold text-sky-300">تطبيقات البلازما والمغناطيسية</div>
-          <div className="grid grid-cols-2 gap-1.5">
-            <button
-              type="button"
-              onClick={() => startPlasmaExp(1)}
-              className="rounded-lg border border-slate-700 bg-[#16264a] px-2 py-1.5 text-[11px] hover:bg-[#1f3a72] cursor-pointer"
-            >
-              علاج الأسنان بالبلازما
-            </button>
-            <button
-              type="button"
-              onClick={() => startPlasmaExp(2)}
-              className="rounded-lg border border-slate-700 bg-[#16264a] px-2 py-1.5 text-[11px] hover:bg-[#1f3a72] cursor-pointer"
-            >
-              تعقيم الماء بالبلازما
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setZoomAtom(false);
-                setExpMode(0);
-                setEl(18);
-                setTempDirect(300);
-                setESlider(100);
-              }}
-              className="rounded-lg border border-slate-700 bg-[#16264a] px-2 py-1.5 text-[11px] hover:bg-[#1f3a72] cursor-pointer"
-            >
-              مصباح بلازما (أرغون)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setZoomAtom(false);
-                setExpMode(0);
-                setEl(26);
-                setTempDirect(293);
-                setBSlider(90);
-              }}
-              className="rounded-lg border border-slate-700 bg-[#16264a] px-2 py-1.5 text-[11px] hover:bg-[#1f3a72] cursor-pointer"
-            >
-              مغناطة الحديد (Fe)
-            </button>
-          </div>
-        </div>
-
-        {/* Live Temperature Graph */}
-        <div>
-          <div className="mb-1 text-[11px] text-slate-400">منحنى تغيّر الحرارة والحالة</div>
-          <canvas ref={graphRef} className="h-[84px] w-full rounded-lg bg-[#080f20] border border-slate-800" />
-        </div>
+      {/* Desktop Controls Sidebar */}
+      <aside className="hidden lg:block w-[340px] shrink-0 overflow-y-auto xl-scroll border-r border-slate-800 bg-[#0c1426] p-3 space-y-3 text-xs">
+        {renderControlsBody()}
       </aside>
+
+      {/* Mobile Compact Bottom Bar */}
+      <div className="lg:hidden shrink-0 flex items-center gap-1.5 border-t border-slate-800 bg-[#0b1326] px-2.5 py-2 text-xs">
+        <button
+          type="button"
+          onClick={() => setMobileControlsOpen(true)}
+          className="min-h-[42px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-600 text-white font-bold cursor-pointer"
+        >
+          <SlidersHorizontal className="w-4 h-4" />
+          <span>التحكم والحرارة ({activeElement.s})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setPickSecondMode(false);
+            setTableOpen(true);
+          }}
+          className="min-h-[42px] rounded-xl border border-slate-700 bg-[#16264a] px-3 font-bold text-slate-100 cursor-pointer"
+        >
+          ⚛ الجدول (118)
+        </button>
+        <button
+          type="button"
+          onClick={() => (zoomAtom ? setZoomAtom(false) : openAtomZoom(el))}
+          className="min-h-[42px] rounded-xl border border-sky-500/40 bg-sky-900/40 px-3 font-bold text-sky-200 cursor-pointer"
+        >
+          {zoomAtom ? 'المادة' : 'الذرة'}
+        </button>
+      </div>
+
+      {/* Mobile Slide-Over Controls Drawer */}
+      {mobileControlsOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex justify-end bg-slate-950/70">
+          <div className="h-full w-[90vw] max-w-[380px] flex flex-col bg-[#0c1426] border-r border-slate-800 shadow-2xl">
+            <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-slate-800">
+              <span className="text-sm font-extrabold text-white">أدوات المحاكاة ({activeElement.n})</span>
+              <button
+                type="button"
+                onClick={() => setMobileControlsOpen(false)}
+                className="min-h-[38px] min-w-[38px] inline-flex items-center justify-center rounded-xl bg-slate-800 text-slate-200 cursor-pointer"
+                aria-label="إغلاق التحكم"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto xl-scroll p-3 space-y-3 text-xs">
+              {renderControlsBody()}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Periodic Table Modal */}
       {tableOpen && (
