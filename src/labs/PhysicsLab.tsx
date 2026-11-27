@@ -2159,7 +2159,7 @@ export const PhysicsLab: React.FC<PhysicsLabProps> = ({
 
     if (viewMode === 'env') {
       return (
-        <svg viewBox="0 0 800 480" className="w-full h-full select-none">
+        <svg viewBox="0 0 800 480" className="w-full aspect-[800/480] max-h-full select-none">
           <rect x={0} y={0} width={800} height={480} fill={curEnv.bg} />
           <rect x={0} y={330} width={800} height={150} fill={curEnv.ground} />
           {curEnv.elements}
@@ -2181,7 +2181,7 @@ export const PhysicsLab: React.FC<PhysicsLabProps> = ({
     }
 
     return (
-      <svg viewBox="0 0 800 480" className="w-full h-full select-none">
+      <svg viewBox="0 0 800 480" className="w-full aspect-[800/480] max-h-full select-none">
         <rect x={0} y={0} width={800} height={480} fill={curEnv.bg} />
         <rect x={0} y={395} width={800} height={85} fill={curEnv.ground} />
         <rect x={12} y={12} width={776} height={456} rx={18} fill="#f8fafc" fillOpacity={0.94} />
@@ -3323,6 +3323,91 @@ export const PhysicsLab: React.FC<PhysicsLabProps> = ({
       onToggleComplete={handleToggleDone}
       onOpenReport={() => setReportOpen(true)}
       stageRef={stageRef}
+      hideDesktopAside={isFullSubLab}
+      mobileHeaderActions={
+        !isFullSubLab ? (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setRunning((r) => !r)}
+              className={`min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg px-2 text-xs font-bold cursor-pointer ${
+                running ? 'bg-emerald-500 text-white' : 'bg-white/15 text-white'
+              }`}
+              aria-label={running ? 'إيقاف' : 'تشغيل'}
+            >
+              {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => initSimState(activeExp, params)}
+              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg bg-white/15 text-white cursor-pointer"
+              aria-label="إعادة ضبط"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+          </div>
+        ) : undefined
+      }
+      sideMenu={(closeMenu) => (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-1.5">
+            {(
+              [
+                ['all', `الكل (${EXPERIMENTS.length})`],
+                ['m1', 'الأول المتوسط'],
+                ['m2', 'الثاني المتوسط'],
+                ['m3', 'الثالث — الكهربائية'],
+                ['sec', 'الإعدادية والذرية 3D'],
+              ] as const
+            ).map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => {
+                  setStageFilter(k);
+                  const first = EXPERIMENTS.find((x) => k === 'all' || x.stage === k);
+                  if (first) setExpId(first.id);
+                }}
+                className={`min-h-[38px] rounded-xl px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
+                  stageFilter === k
+                    ? 'bg-[#0F4C5C] text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-1.5">
+            {visibleExps.map((ex) => {
+              const active = ex.id === activeExp.id;
+              const done = completedList.includes(ex.id);
+              return (
+                <button
+                  key={ex.id}
+                  type="button"
+                  onClick={() => {
+                    setExpId(ex.id);
+                    closeMenu();
+                  }}
+                  className={`w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border p-2.5 text-right text-xs transition-colors cursor-pointer ${
+                    active
+                      ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/50 text-sky-900 dark:text-sky-200 font-extrabold'
+                      : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                  }`}
+                >
+                  <div>
+                    <div className="text-[10px] font-bold text-sky-700 dark:text-sky-400">{ex.chapter}</div>
+                    <div>{ex.name}</div>
+                  </div>
+                  {done && <span className="shrink-0 text-emerald-600 dark:text-emerald-400 font-bold">✓</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       headerControls={
         <div className="flex flex-wrap items-center gap-1.5">
           <select
@@ -3438,7 +3523,7 @@ export const PhysicsLab: React.FC<PhysicsLabProps> = ({
                         ? p.o.find(([k]) => String(k) === String(val))?.[1] ?? String(val)
                         : p.bool
                           ? val ? 'مفعّل' : 'معطّل'
-                          : `${val} ${p.u || ''}`}
+                          : `${Number.isInteger(Number(val)) ? val : Number(val).toFixed(2).replace(/\.?0+$/, '')} ${p.u || ''}`}
                     </span>
                   </div>
                   {p.o ? (
@@ -3462,15 +3547,43 @@ export const PhysicsLab: React.FC<PhysicsLabProps> = ({
                       className="h-4 w-4 accent-sky-600"
                     />
                   ) : (
-                    <input
-                      type="range"
-                      min={p.min}
-                      max={p.max}
-                      step={p.step}
-                      value={Number(val)}
-                      onChange={(e) => updateParam(p.k, Number(e.target.value))}
-                      className="w-full accent-sky-600 cursor-pointer"
-                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const step = Number(p.step ?? 1);
+                          const min = Number(p.min ?? 0);
+                          const next = Math.max(min, Math.round((Number(val) - step) * 1000) / 1000);
+                          updateParam(p.k, next);
+                        }}
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        aria-label={`إنقاص ${p.l}`}
+                      >
+                        −
+                      </button>
+                      <input
+                        type="range"
+                        min={p.min ?? 0}
+                        max={p.max ?? 100}
+                        step={p.step ?? 1}
+                        value={Number(val)}
+                        onChange={(e) => updateParam(p.k, Number(e.target.value))}
+                        className="w-full accent-sky-600 touch-manipulation cursor-pointer"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const step = Number(p.step ?? 1);
+                          const max = Number(p.max ?? 100);
+                          const next = Math.min(max, Math.round((Number(val) + step) * 1000) / 1000);
+                          updateParam(p.k, next);
+                        }}
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        aria-label={`زيادة ${p.l}`}
+                      >
+                        +
+                      </button>
+                    </div>
                   )}
                 </div>
               );
@@ -3617,34 +3730,36 @@ export const PhysicsLab: React.FC<PhysicsLabProps> = ({
       ) : activeExp.mode === 'mat3d' ? (
         <Material3DSimulator />
       ) : (
-        <div className="relative w-full h-full flex flex-col">
-          {/* Top-left floating toggle for Experiment vs Environment Explorer */}
-          <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => { setViewMode('exp'); setSelectedHotspot(null); }}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-bold shadow-xs cursor-pointer ${
-                viewMode === 'exp' ? 'bg-sky-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700'
-              }`}
-            >
-              🔬 التجربة
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('env')}
-              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold shadow-xs cursor-pointer ${
-                viewMode === 'env' ? 'bg-amber-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700'
-              }`}
-            >
-              <Compass className="w-3.5 h-3.5" />
-              <span>الفيزياء حولنا</span>
-            </button>
+        <div className="relative w-full lg:h-full flex flex-col">
+          {/* Non-overlapping Mode & Environment Strip */}
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => { setViewMode('exp'); setSelectedHotspot(null); }}
+                className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                  viewMode === 'exp' ? 'bg-sky-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700'
+                }`}
+              >
+                🔬 التجربة
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('env')}
+                className={`min-h-[36px] inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                  viewMode === 'env' ? 'bg-amber-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700'
+                }`}
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span>الفيزياء حولنا</span>
+              </button>
+            </div>
 
             {viewMode === 'env' && (
               <select
                 value={envId}
                 onChange={(e) => { setEnvId(e.target.value); setSelectedHotspot(null); }}
-                className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 text-xs font-bold cursor-pointer"
+                className="min-h-[36px] rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-bold cursor-pointer"
               >
                 {ENVIRONMENTS.map((ev) => (
                   <option key={ev.id} value={ev.id}>{ev.name}</option>
@@ -3653,29 +3768,33 @@ export const PhysicsLab: React.FC<PhysicsLabProps> = ({
             )}
           </div>
 
-          <div className="flex-1 min-h-0 flex items-center justify-center p-2 sm:p-4">
+          <div className="w-full lg:flex-1 lg:min-h-0 flex items-center justify-center p-2 sm:p-4">
             {activeExp.id === 'proj' && proj3D && viewMode === 'exp' ? (
-              <Projectile3DStage
-                v0={Number(params.v0 ?? 32)}
-                th={Number(params.th ?? 45)}
-                h0={Number(params.h0 ?? 0)}
-                g={Number(params.g ?? 9.8)}
-                drag={Number(params.drag ?? 0)}
-                simTime={simRef.current.t || 0}
-              />
+              <div className="w-full h-[320px] sm:h-[380px] lg:h-full">
+                <Projectile3DStage
+                  v0={Number(params.v0 ?? 32)}
+                  th={Number(params.th ?? 45)}
+                  h0={Number(params.h0 ?? 0)}
+                  g={Number(params.g ?? 9.8)}
+                  drag={Number(params.drag ?? 0)}
+                  simTime={simRef.current.t || 0}
+                />
+              </div>
             ) : activeExp.id === 'oersted_mag' && proj3D && viewMode === 'exp' ? (
-              <Oersted3DStage
-                current={Number(params.I ?? 6)}
-                reversed={Boolean(params.rev ?? false)}
-                closed={Boolean(params.closed ?? true)}
-              />
+              <div className="w-full h-[320px] sm:h-[380px] lg:h-full">
+                <Oersted3DStage
+                  current={Number(params.I ?? 6)}
+                  reversed={Boolean(params.rev ?? false)}
+                  closed={Boolean(params.closed ?? true)}
+                />
+              </div>
             ) : (
               renderExpSvg()
             )}
           </div>
 
           {selectedHotspot && viewMode === 'env' && (
-            <div className="absolute inset-x-3 bottom-3 z-20 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-xl">
+            <div className="mx-3 mb-3 lg:absolute lg:inset-x-3 lg:bottom-3 lg:m-0 z-20 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-xl">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h4 className="text-sm font-extrabold text-slate-900 dark:text-white">
@@ -3706,6 +3825,52 @@ export const PhysicsLab: React.FC<PhysicsLabProps> = ({
               </div>
             </div>
           )}
+
+          {/* Mobile Live Readings & Quick Actions Card */}
+          <div className="lg:hidden px-3 pb-4 pt-1 space-y-2.5">
+            {liveReadings.length > 0 && (
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-xs">
+                <div className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 mb-2">
+                  القراءات المباشرة — {activeExp.name}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {liveReadings.map(([k, v], i) => (
+                    <div key={i} className="rounded-xl bg-slate-50 dark:bg-slate-800/70 px-2.5 py-2">
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">{k}</div>
+                      <div className="text-xs font-extrabold text-slate-900 dark:text-white font-mono-num mt-0.5">{v}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+              {activeExp.actions?.map((act) => (
+                <button
+                  key={act.id}
+                  type="button"
+                  onClick={() => handleAction(act)}
+                  className={`min-h-[42px] flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold cursor-pointer ${
+                    act.toggleKey && simRef.current[act.toggleKey]
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-sky-600 text-white'
+                  }`}
+                >
+                  {act.id === 'beep' && <Volume2 className="w-4 h-4" />}
+                  <span>{act.label}</span>
+                </button>
+              ))}
+              {activeExp.logHeaders.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleRecord}
+                  className="min-h-[42px] flex-1 rounded-xl bg-emerald-600 text-white px-3 py-2 text-xs font-bold cursor-pointer"
+                >
+                  📌 سجّل القراءة ({savedLogs.length})
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
