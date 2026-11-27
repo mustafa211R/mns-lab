@@ -578,7 +578,7 @@ export const BiologyLab: React.FC<BiologyLabProps> = ({
         { title: '3. قطن جاف (مقارنة)', root: 0, shoot: 0, leafCol: '#94a3b8', stemCol: '#94a3b8', wet: false, darkMode: false },
       ];
       return (
-        <svg viewBox="0 0 920 500" className="w-full h-full max-h-full select-none">
+        <svg viewBox="0 0 920 500" className="w-full aspect-[920/500] max-h-full select-none">
           <rect x="0" y="425" width="920" height="75" fill={dark ? '#1e293b' : '#cbd5e1'} />
           <text x="460" y="34" fontSize="18" fontWeight="bold" fill={textCol} textAnchor="middle">
             نمو البذور وتأثير الماء والضوء — اليوم {seedDay}
@@ -633,7 +633,7 @@ export const BiologyLab: React.FC<BiologyLabProps> = ({
     if (expId === 'transpiration') {
       const dropCount = Math.min(24, Math.round(transLossG * 1.4));
       return (
-        <svg viewBox="0 0 920 500" className="w-full h-full max-h-full select-none">
+        <svg viewBox="0 0 920 500" className="w-full aspect-[920/500] max-h-full select-none">
           <rect x="0" y="425" width="920" height="75" fill={dark ? '#1e293b' : '#cbd5e1'} />
           <text x="460" y="34" fontSize="18" fontWeight="bold" fill={textCol} textAnchor="middle">
             ملاحظة النتح في النباتات الورقية — فقد الماء خلال {transHours} ساعات
@@ -706,7 +706,7 @@ export const BiologyLab: React.FC<BiologyLabProps> = ({
               : '#1e1b4b';
       const maskedFill = starchStep === 'iodine' ? '#b45309' : exposedFill;
       return (
-        <svg viewBox="0 0 920 500" className="w-full h-full max-h-full select-none">
+        <svg viewBox="0 0 920 500" className="w-full aspect-[920/500] max-h-full select-none">
           <rect x="0" y="425" width="920" height="75" fill={dark ? '#1e293b' : '#cbd5e1'} />
           <text x="460" y="34" fontSize="18" fontWeight="bold" fill={textCol} textAnchor="middle">
             الكشف عن النشاء في الأوراق النباتية بمحلول اليود
@@ -747,7 +747,7 @@ export const BiologyLab: React.FC<BiologyLabProps> = ({
       const dx = Math.sin(rad) * 135;
       const dy = Math.cos(rad) * 135;
       return (
-        <svg viewBox="0 0 920 500" className="w-full h-full max-h-full select-none">
+        <svg viewBox="0 0 920 500" className="w-full aspect-[920/500] max-h-full select-none">
           <rect x="0" y="425" width="920" height="75" fill={dark ? '#1e293b' : '#cbd5e1'} />
           <text x="460" y="34" fontSize="18" fontWeight="bold" fill={textCol} textAnchor="middle">
             دراسة بنية العظم والغضروف والمفاصل ({jointType === 'hinge' ? 'مفصل رزي - الركبة' : jointType === 'ball' ? 'مفصل كروي - الكتف' : 'مفصل محوري'})
@@ -795,7 +795,7 @@ export const BiologyLab: React.FC<BiologyLabProps> = ({
         return `${455 + i * 6.2},${210 + spike}`;
       }).join(' ');
       return (
-        <svg viewBox="0 0 920 500" className="w-full h-full max-h-full select-none">
+        <svg viewBox="0 0 920 500" className="w-full aspect-[920/500] max-h-full select-none">
           <rect x="0" y="425" width="920" height="75" fill={dark ? '#1e293b' : '#cbd5e1'} />
           <text x="460" y="34" fontSize="18" fontWeight="bold" fill={textCol} textAnchor="middle">
             معدل التنفس والنبض — {actPhase === 'rest' ? 'حالة الراحة' : actPhase === 'exercise' ? 'بعد الجهد البدني مباشرة' : 'بعد دقيقتين راحة'}
@@ -826,7 +826,7 @@ export const BiologyLab: React.FC<BiologyLabProps> = ({
     if (expId === 'photosynth') {
       const numB = Math.min(18, Math.round(photoRate / 4));
       return (
-        <svg viewBox="0 0 920 500" className="w-full h-full max-h-full select-none">
+        <svg viewBox="0 0 920 500" className="w-full aspect-[920/500] max-h-full select-none">
           <rect x="0" y="425" width="920" height="75" fill={dark ? '#1e293b' : '#cbd5e1'} />
           <text x="460" y="34" fontSize="18" fontWeight="bold" fill={textCol} textAnchor="middle">
             سرعة البناء الضوئي في نبات الإيلوديا — {photoRate} فقاعة O₂ / دقيقة
@@ -844,7 +844,7 @@ export const BiologyLab: React.FC<BiologyLabProps> = ({
 
     // Secondary: Genetics Punnett + Blood
     return (
-      <svg viewBox="0 0 920 500" className="w-full h-full max-h-full select-none">
+      <svg viewBox="0 0 920 500" className="w-full aspect-[920/500] max-h-full select-none">
         <text x="460" y="34" fontSize="18" fontWeight="bold" fill={textCol} textAnchor="middle">
           مربع بانيت ({pFather} × {pMother}) ومطابقة فصائل الدم
         </text>
@@ -901,6 +901,66 @@ export const BiologyLab: React.FC<BiologyLabProps> = ({
         onProgressChange?.();
       }}
       onOpenReport={() => setReportOpen(true)}
+      sideMenu={(closeMenu) => (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-1.5">
+            {(
+              [
+                ['all', 'كل الصفوف'],
+                ['m1', 'الأول المتوسط'],
+                ['m2', 'الثاني المتوسط'],
+                ['m3', 'الثالث المتوسط'],
+                ['sec', 'الإعدادية 3D'],
+              ] as const
+            ).map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => {
+                  setStageFilter(k);
+                  const first = k === 'all' ? BIO_EXPS[0] : BIO_EXPS.find((x) => x.stage === k);
+                  if (first) setExpId(first.id);
+                }}
+                className={`min-h-[38px] rounded-xl px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
+                  stageFilter === k
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-1.5">
+            {visibleExps.map((ex) => {
+              const active = ex.id === expId;
+              const done = completedList.includes(ex.id);
+              return (
+                <button
+                  key={ex.id}
+                  type="button"
+                  onClick={() => {
+                    setExpId(ex.id);
+                    closeMenu();
+                  }}
+                  className={`w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border p-2.5 text-right text-xs transition-colors cursor-pointer ${
+                    active
+                      ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-extrabold'
+                      : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                  }`}
+                >
+                  <div>
+                    <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">{ex.stageLabel}</div>
+                    <div>{ex.name}</div>
+                  </div>
+                  {done && <span className="shrink-0 text-emerald-600 dark:text-emerald-400 font-bold">✓</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       headerControls={
         <div className="flex items-center gap-1.5">
           <select
@@ -1190,17 +1250,53 @@ export const BiologyLab: React.FC<BiologyLabProps> = ({
     >
       {expId === 'cell_microscope' ? (
         cellMode === '3d_plant' || cellMode === '3d_animal' ? (
-          <Cell3DView cellType={cellMode === '3d_plant' ? 'plant' : 'animal'} onPickOrganelle={setCell3DInfo} />
+          <div className="w-full min-h-[340px] h-full flex flex-col">
+            <div className="flex-1 min-h-[300px]">
+              <Cell3DView cellType={cellMode === '3d_plant' ? 'plant' : 'animal'} onPickOrganelle={setCell3DInfo} />
+            </div>
+            <div className="lg:hidden p-2.5 bg-slate-900 text-emerald-200 text-xs border-t border-slate-800">
+              {cell3DInfo}
+            </div>
+          </div>
         ) : (
-          <div className="w-full h-full flex items-center justify-center p-3 bg-[#090d16]">
-            <canvas ref={scopeCanvasRef} width={520} height={520} className="max-w-full max-h-full aspect-square rounded-2xl shadow-2xl" />
+          <div className="w-full lg:h-full flex flex-col items-center justify-center p-3 gap-3 bg-[#090d16]">
+            <canvas ref={scopeCanvasRef} width={520} height={520} className="w-full max-w-[440px] lg:max-h-full aspect-square rounded-2xl shadow-2xl" />
+            <div className="lg:hidden w-full rounded-xl bg-slate-900 border border-slate-800 p-3 text-xs text-slate-200 space-y-2">
+              <div className="flex items-center justify-between font-bold">
+                <span>{cellMode === 'onion' ? 'شريحة البصل (نباتية)' : 'مسحة الفم (حيوانية)'}</span>
+                <span className="text-emerald-400 font-mono-num">{mag}× | البؤرة {focus}%</span>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {([40, 100, 400, 1000] as const).map((m) => (
+                  <button key={m} type="button" onClick={() => setMag(m)} className={`min-h-[38px] rounded-lg text-xs font-bold cursor-pointer ${mag === m ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-200'}`}>{m}×</button>
+                ))}
+              </div>
+            </div>
           </div>
         )
       ) : expId === 'bone_joints' && jointView3D ? (
-        <Joint3DView jointType={jointType} angle={jointAngle} hasCartilage={hasCartilage} />
+        <div className="w-full min-h-[340px] h-full">
+          <Joint3DView jointType={jointType} angle={jointAngle} hasCartilage={hasCartilage} />
+        </div>
       ) : (
-        <div className="w-full h-full flex items-center justify-center p-2 sm:p-4">
+        <div className="w-full lg:h-full flex flex-col items-center justify-center p-2 sm:p-4 gap-3">
           {renderSvgStage()}
+          <div className="lg:hidden w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-xs space-y-2 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-extrabold text-emerald-700 dark:text-emerald-300">{activeExp.name}</span>
+              <span className="text-[11px] text-slate-500">{activeExp.stageLabel}</span>
+            </div>
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-2.5 leading-relaxed text-slate-700 dark:text-slate-200">
+              {expId === 'seed_growth' && `اليوم ${seedDay}: نسبة الإنبات (مضاء رطب) ${seedGermLight}% — الجذير ${seedRadicleLight} سم، السويقة ${seedShootLight} سم.`}
+              {expId === 'transpiration' && `الزمن ${transHours} س | الحرارة ${transTemp}°C | الإضاءة ${transLight}% — فقد الماء بالنتح: ${transLossG} غرام.`}
+              {expId === 'leaf_starch' && `المرحلة: ${starchStep === 'fresh' ? 'ورقة طازجة' : starchStep === 'boiled' ? 'ماء ساخن' : starchStep === 'alcohol' ? 'كحول دافئ' : starchStep === 'rinsed' ? 'شطف بالماء' : 'بعد اليود: المعرّض للضوء أزرق داكن والمظلل بني'}.`}
+              {expId === 'bone_joints' && `المفصل: ${jointType === 'hinge' ? 'رزي' : jointType === 'ball' ? 'كروي' : 'محوري'} | الزاوية: ${jointAngle}° | الغضروف: ${hasCartilage ? 'سليم (حركة سلسة)' : 'متآكل (احتكاك عالٍ)'}.`}
+              {expId === 'pulse_breathing' && `الحالة: ${actPhase === 'rest' ? 'راحة' : actPhase === 'exercise' ? 'بعد الجهد' : 'استشفاء'} — النبض ${actBpm} نبضة/د | التنفس ${actResp} مرة/د.`}
+              {expId === 'photosynth' && `سرعة البناء الضوئي: ${photoRate} فقاعة O₂/دقيقة (الضوء ${lightLvl}% | CO₂ ${co2Lvl}% | ${bioTemp}°C).`}
+              {expId === 'genetics_blood' && `الوراثة (${pFather}×${pMother}): سائد ${punnett.domPct}% | متنحي ${punnett.recPct}% — نقل الدم (${donorBlood}←${recBlood}): ${bloodCompatible.reason}`}
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">استخدم قائمة «التحكم» أسفل الشاشة لتغيير القيم وتسجيل القراءات.</p>
+          </div>
         </div>
       )}
 
