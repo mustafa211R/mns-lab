@@ -4,14 +4,20 @@ import {
   AlertTriangle,
   BookOpen,
   Cpu,
+  Maximize2,
   Pause,
   Play,
   Plus,
   RotateCcw,
   RotateCw,
   Save,
+  SlidersHorizontal,
   Trash2,
   Unplug,
+  Wrench,
+  X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 
 type CompType =
@@ -48,6 +54,7 @@ interface FieldSpec {
   ty?: 's' | 'r' | 'c' | 'b';
   mn?: number;
   mx?: number;
+  step?: number;
 }
 
 interface CompDef {
@@ -63,30 +70,158 @@ const BLU = '#3b82f6';
 const GRY = '#8a94a3';
 
 const TY: Record<CompType, CompDef> = {
-  battery: { n: 'بطارية DC', p: { v: 9, r: 0.1, maxA: 20 }, f: [{ k: 'v', l: 'الجهد', u: 'V' }, { k: 'r', l: 'المقاومة الداخلية', u: 'Ω' }, { k: 'maxA', l: 'أقصى تيار', u: 'A' }], pol: 1 },
-  ac: { n: 'مصدر AC', p: { v: 12, f: 50, r: 0.1, maxA: 20 }, f: [{ k: 'v', l: 'القيمة العظمى', u: 'V' }, { k: 'f', l: 'التردد', u: 'Hz' }, { k: 'r', l: 'المقاومة الداخلية', u: 'Ω' }, { k: 'maxA', l: 'أقصى تيار', u: 'A' }] },
-  solar: { n: 'خلية شمسية', p: { isc: 0.07, light: 70, maxA: 0.5 }, f: [{ k: 'light', l: 'شدة الشمس', u: '%', ty: 's' }, { k: 'isc', l: 'تيار القصر الأعظم', u: 'A' }, { k: 'maxA', l: 'أقصى تيار', u: 'A' }], pol: 1 },
-  gencoil: { n: 'ملف تحريضي', p: { n: 100, r: 10, maxA: 1 }, f: [{ k: 'n', l: 'عدد اللفات', u: '' }, { k: 'r', l: 'المقاومة الداخلية', u: 'Ω' }, { k: 'maxA', l: 'أقصى تيار', u: 'A' }], pol: 1 },
-  res: { n: 'مقاومة', p: { r: 100, w: 0.5 }, f: [{ k: 'r', l: 'المقاومة', u: 'Ω' }, { k: 'w', l: 'أقصى قدرة', u: 'W' }] },
-  bulb: { n: 'مصباح', p: { r: 30, w: 5 }, f: [{ k: 'r', l: 'المقاومة', u: 'Ω' }, { k: 'w', l: 'القدرة المقننة', u: 'W' }] },
-  rheo: { n: 'مقاومة متغيرة', p: { rmax: 100, pos: 50, w: 5 }, f: [{ k: 'rmax', l: 'أقصى مقاومة', u: 'Ω' }, { k: 'pos', l: 'موضع المزلاق', u: '%', ty: 's' }, { k: 'w', l: 'أقصى قدرة', u: 'W' }] },
-  led: { n: 'LED', p: { maxA: 0.03, col: '#ff3b3b' }, f: [{ k: 'maxA', l: 'أقصى تيار', u: 'A' }, { k: 'col', l: 'اللون', u: '', ty: 'c' }], pol: 1 },
-  diode: { n: 'دايود', p: { maxA: 1 }, f: [{ k: 'maxA', l: 'أقصى تيار', u: 'A' }], pol: 1 },
+  battery: {
+    n: 'بطارية DC',
+    p: { v: 9, r: 0.1, maxA: 20 },
+    f: [
+      { k: 'v', l: 'الجهد', u: 'V', mn: 0.5, mx: 48, step: 0.5 },
+      { k: 'r', l: 'المقاومة الداخلية', u: 'Ω', mn: 0.01, mx: 20, step: 0.05 },
+      { k: 'maxA', l: 'أقصى تيار', u: 'A', mn: 0.5, mx: 50, step: 0.5 },
+    ],
+    pol: 1,
+  },
+  ac: {
+    n: 'مصدر AC',
+    p: { v: 12, f: 50, r: 0.1, maxA: 20 },
+    f: [
+      { k: 'v', l: 'القيمة العظمى', u: 'V', mn: 1, mx: 240, step: 1 },
+      { k: 'f', l: 'التردد', u: 'Hz', mn: 1, mx: 200, step: 1 },
+      { k: 'r', l: 'المقاومة الداخلية', u: 'Ω', mn: 0.01, mx: 20, step: 0.05 },
+      { k: 'maxA', l: 'أقصى تيار', u: 'A', mn: 0.5, mx: 50, step: 0.5 },
+    ],
+  },
+  solar: {
+    n: 'خلية شمسية',
+    p: { isc: 0.07, light: 70, maxA: 0.5 },
+    f: [
+      { k: 'light', l: 'شدة الشمس', u: '%', ty: 's', mn: 0, mx: 100, step: 1 },
+      { k: 'isc', l: 'تيار القصر الأعظم', u: 'A', mn: 0.01, mx: 2, step: 0.01 },
+      { k: 'maxA', l: 'أقصى تيار', u: 'A', mn: 0.05, mx: 5, step: 0.05 },
+    ],
+    pol: 1,
+  },
+  gencoil: {
+    n: 'ملف تحريضي',
+    p: { n: 100, r: 10, maxA: 1 },
+    f: [
+      { k: 'n', l: 'عدد اللفات', u: '', mn: 10, mx: 500, step: 10 },
+      { k: 'r', l: 'المقاومة الداخلية', u: 'Ω', mn: 1, mx: 100, step: 1 },
+      { k: 'maxA', l: 'أقصى تيار', u: 'A', mn: 0.1, mx: 10, step: 0.1 },
+    ],
+    pol: 1,
+  },
+  res: {
+    n: 'مقاومة',
+    p: { r: 100, w: 0.5 },
+    f: [
+      { k: 'r', l: 'المقاومة', u: 'Ω', mn: 1, mx: 2000, step: 1 },
+      { k: 'w', l: 'أقصى قدرة', u: 'W', mn: 0.25, mx: 25, step: 0.25 },
+    ],
+  },
+  bulb: {
+    n: 'مصباح',
+    p: { r: 30, w: 5 },
+    f: [
+      { k: 'r', l: 'المقاومة', u: 'Ω', mn: 1, mx: 500, step: 1 },
+      { k: 'w', l: 'القدرة المقننة', u: 'W', mn: 0.5, mx: 60, step: 0.5 },
+    ],
+  },
+  rheo: {
+    n: 'مقاومة متغيرة',
+    p: { rmax: 100, pos: 50, w: 5 },
+    f: [
+      { k: 'rmax', l: 'أقصى مقاومة', u: 'Ω', mn: 10, mx: 1000, step: 10 },
+      { k: 'pos', l: 'موضع المزلاق', u: '%', ty: 's', mn: 0, mx: 100, step: 1 },
+      { k: 'w', l: 'أقصى قدرة', u: 'W', mn: 0.5, mx: 50, step: 0.5 },
+    ],
+  },
+  led: {
+    n: 'LED',
+    p: { maxA: 0.03, col: '#ff3b3b' },
+    f: [
+      { k: 'maxA', l: 'أقصى تيار', u: 'A', mn: 0.005, mx: 0.2, step: 0.005 },
+      { k: 'col', l: 'اللون', u: '', ty: 'c' },
+    ],
+    pol: 1,
+  },
+  diode: { n: 'دايود', p: { maxA: 1 }, f: [{ k: 'maxA', l: 'أقصى تيار', u: 'A', mn: 0.1, mx: 10, step: 0.1 }], pol: 1 },
   switch: { n: 'مفتاح', p: { closed: false }, f: [{ k: 'closed', l: 'مغلق', u: '', ty: 'b' }] },
-  fuse: { n: 'فيوز', p: { a: 1 }, f: [{ k: 'a', l: 'تيار القطع', u: 'A' }] },
-  cap: { n: 'مكثف', p: { c: 100, vmax: 25 }, f: [{ k: 'c', l: 'السعة', u: 'µF' }, { k: 'vmax', l: 'أقصى جهد', u: 'V' }] },
-  ind: { n: 'ملف (محث)', p: { l: 100, maxA: 2 }, f: [{ k: 'l', l: 'المحاثة', u: 'mH' }, { k: 'maxA', l: 'أقصى تيار', u: 'A' }] },
-  motor: { n: 'محرك DC', p: { r: 15, w: 5 }, f: [{ k: 'r', l: 'المقاومة', u: 'Ω' }, { k: 'w', l: 'أقصى قدرة', u: 'W' }] },
-  ldr: { n: 'مقاومة ضوئية LDR', p: { rdark: 100000, rlight: 200, light: 50, w: 0.25 }, f: [{ k: 'light', l: 'شدة الإضاءة', u: '%', ty: 's' }, { k: 'rdark', l: 'مقاومة الظلام', u: 'Ω' }, { k: 'rlight', l: 'مقاومة الضوء', u: 'Ω' }] },
-  ntc: { n: 'ثرمستور NTC', p: { r25: 1000, b: 3950, temp: 25, w: 0.5 }, f: [{ k: 'temp', l: 'درجة الحرارة', u: '°C', ty: 'r', mn: -20, mx: 150 }, { k: 'r25', l: 'R عند 25°C', u: 'Ω' }, { k: 'b', l: 'ثابت B', u: 'K' }] },
-  photod: { n: 'ثنائي ضوئي', p: { isc: 0.002, light: 50, maxA: 0.05 }, f: [{ k: 'light', l: 'شدة الإضاءة', u: '%', ty: 's' }, { k: 'isc', l: 'أقصى تيار', u: 'A' }], pol: 1 },
-  magnet: { n: 'مغناطيس', p: { s: 1, move: false, f: 1, amp: 60 }, f: [{ k: 's', l: 'قوة المغناطيس', u: '' }, { k: 'move', l: 'تحريك دوري', u: '', ty: 'b' }, { k: 'f', l: 'التردد', u: 'Hz' }, { k: 'amp', l: 'السعة', u: 'px' }] },
-  em: { n: 'مغناطيس كهربائي', p: { r: 20, n: 200, w: 10 }, f: [{ k: 'r', l: 'مقاومة الملف', u: 'Ω' }, { k: 'n', l: 'عدد اللفات', u: '' }, { k: 'w', l: 'أقصى قدرة', u: 'W' }] },
+  fuse: { n: 'فيوز', p: { a: 1 }, f: [{ k: 'a', l: 'تيار القطع', u: 'A', mn: 0.1, mx: 20, step: 0.1 }] },
+  cap: {
+    n: 'مكثف',
+    p: { c: 100, vmax: 25 },
+    f: [
+      { k: 'c', l: 'السعة', u: 'µF', mn: 1, mx: 2200, step: 5 },
+      { k: 'vmax', l: 'أقصى جهد', u: 'V', mn: 5, mx: 100, step: 1 },
+    ],
+  },
+  ind: {
+    n: 'ملف (محث)',
+    p: { l: 100, maxA: 2 },
+    f: [
+      { k: 'l', l: 'المحاثة', u: 'mH', mn: 1, mx: 1000, step: 5 },
+      { k: 'maxA', l: 'أقصى تيار', u: 'A', mn: 0.1, mx: 20, step: 0.1 },
+    ],
+  },
+  motor: {
+    n: 'محرك DC',
+    p: { r: 15, w: 5 },
+    f: [
+      { k: 'r', l: 'المقاومة', u: 'Ω', mn: 1, mx: 200, step: 1 },
+      { k: 'w', l: 'أقصى قدرة', u: 'W', mn: 0.5, mx: 50, step: 0.5 },
+    ],
+  },
+  ldr: {
+    n: 'مقاومة ضوئية LDR',
+    p: { rdark: 100000, rlight: 200, light: 50, w: 0.25 },
+    f: [
+      { k: 'light', l: 'شدة الإضاءة', u: '%', ty: 's', mn: 0, mx: 100, step: 1 },
+      { k: 'rdark', l: 'مقاومة الظلام', u: 'Ω', mn: 1000, mx: 200000, step: 1000 },
+      { k: 'rlight', l: 'مقاومة الضوء', u: 'Ω', mn: 10, mx: 2000, step: 10 },
+    ],
+  },
+  ntc: {
+    n: 'ثرمستور NTC',
+    p: { r25: 1000, b: 3950, temp: 25, w: 0.5 },
+    f: [
+      { k: 'temp', l: 'درجة الحرارة', u: '°C', ty: 'r', mn: -20, mx: 150, step: 1 },
+      { k: 'r25', l: 'R عند 25°C', u: 'Ω', mn: 50, mx: 10000, step: 50 },
+      { k: 'b', l: 'ثابت B', u: 'K', mn: 1500, mx: 6000, step: 50 },
+    ],
+  },
+  photod: {
+    n: 'ثنائي ضوئي',
+    p: { isc: 0.002, light: 50, maxA: 0.05 },
+    f: [
+      { k: 'light', l: 'شدة الإضاءة', u: '%', ty: 's', mn: 0, mx: 100, step: 1 },
+      { k: 'isc', l: 'أقصى تيار', u: 'A', mn: 0.001, mx: 0.1, step: 0.001 },
+    ],
+    pol: 1,
+  },
+  magnet: {
+    n: 'مغناطيس',
+    p: { s: 1, move: false, f: 1, amp: 60 },
+    f: [
+      { k: 's', l: 'قوة المغناطيس', u: '', mn: 0.1, mx: 5, step: 0.1 },
+      { k: 'move', l: 'تحريك دوري', u: '', ty: 'b' },
+      { k: 'f', l: 'التردد', u: 'Hz', mn: 0.2, mx: 5, step: 0.2 },
+      { k: 'amp', l: 'السعة', u: 'px', mn: 10, mx: 150, step: 5 },
+    ],
+  },
+  em: {
+    n: 'مغناطيس كهربائي',
+    p: { r: 20, n: 200, w: 10 },
+    f: [
+      { k: 'r', l: 'مقاومة الملف', u: 'Ω', mn: 1, mx: 200, step: 1 },
+      { k: 'n', l: 'عدد اللفات', u: '', mn: 20, mx: 1000, step: 10 },
+      { k: 'w', l: 'أقصى قدرة', u: 'W', mn: 1, mx: 100, step: 1 },
+    ],
+  },
   compass: { n: 'بوصلة', p: {}, f: [] },
-  reed: { n: 'مفتاح قصبي', p: { th: 0.4 }, f: [{ k: 'th', l: 'حساسية المجال', u: '' }] },
+  reed: { n: 'مفتاح قصبي', p: { th: 0.4 }, f: [{ k: 'th', l: 'حساسية المجال', u: '', mn: 0.05, mx: 2, step: 0.05 }] },
   gnd: { n: 'أرضي (0V)', p: {}, f: [] },
-  vm: { n: 'فولتميتر', p: { vmax: 50 }, f: [{ k: 'vmax', l: 'أقصى جهد', u: 'V' }], pol: 1 },
-  am: { n: 'أميتر', p: { maxA: 5 }, f: [{ k: 'maxA', l: 'أقصى تيار', u: 'A' }], pol: 1 },
+  vm: { n: 'فولتميتر', p: { vmax: 50 }, f: [{ k: 'vmax', l: 'أقصى جهد', u: 'V', mn: 5, mx: 250, step: 5 }], pol: 1 },
+  am: { n: 'أميتر', p: { maxA: 5 }, f: [{ k: 'maxA', l: 'أقصى تيار', u: 'A', mn: 0.1, mx: 30, step: 0.1 }], pol: 1 },
   jn: { n: 'نقطة وصل', p: {}, f: [] },
 };
 
@@ -680,8 +815,14 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
   const [selId, setSelId] = useState<number | null>(null);
   const [selWireIdx, setSelWireIdx] = useState<number | null>(null);
   const [pendTerm, setPendTerm] = useState<[number, number] | null>(null);
+  const [snapTerm, setSnapTerm] = useState<[number, number] | null>(null);
   const [pointerBoard, setPointerBoard] = useState<{ x: number; y: number }>({ x: 300, y: 200 });
   const [sideTab, setSideTab] = useState<'props' | 'meters' | 'laws' | 'check'>('props');
+  const [paletteCat, setPaletteCat] = useState<'all' | 'src' | 'load' | 'ctrl' | 'mag'>('all');
+  const [mobilePaletteOpen, setMobilePaletteOpen] = useState<boolean>(false);
+  const [mobileInspectorOpen, setMobileInspectorOpen] = useState<boolean>(false);
+  const [boardZoom, setBoardZoom] = useState<number>(1);
+  const [boardPan, setBoardPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [tickRender, setTickRender] = useState<number>(0);
   const [eventsLog, setEventsLog] = useState<string[]>([]);
   const [lawVals, setLawVals] = useState<Record<number, Record<string, number>>>(() => {
@@ -698,6 +839,8 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
   const boardRef = useRef<SVGSVGElement | null>(null);
   const waveCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const dragRef = useRef<{ id: number; dx: number; dy: number } | null>(null);
+  const wireDragRef = useRef<{ start: [number, number]; startPt: { x: number; y: number }; moved: boolean } | null>(null);
+  const panDragRef = useRef<{ startClientX: number; startClientY: number; origX: number; origY: number } | null>(null);
 
   const addLog = useCallback(
     (msg: string) => {
@@ -1180,15 +1323,38 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
     );
   }, [tickRender]);
 
-  // Board pointer coordinate conversion
+  // Board viewBox & pointer coordinate conversion (zoom + pan aware)
+  const vbW = 900 / boardZoom;
+  const vbH = 520 / boardZoom;
+  const vbX = Math.max(0, Math.min(900 - vbW, boardPan.x));
+  const vbY = Math.max(0, Math.min(520 - vbH, boardPan.y));
+
   const toBoardPt = (clientX: number, clientY: number) => {
     const svg = boardRef.current;
-    if (!svg) return { x: 400, y: 240 };
+    if (!svg) return { x: 450, y: 260 };
     const rect = svg.getBoundingClientRect();
     return {
-      x: ((clientX - rect.left) / rect.width) * 900,
-      y: ((clientY - rect.top) / rect.height) * 520,
+      x: vbX + ((clientX - rect.left) / rect.width) * vbW,
+      y: vbY + ((clientY - rect.top) / rect.height) * vbH,
     };
+  };
+
+  const findNearestTerminal = (pt: { x: number; y: number }, exclude: [number, number] | null): [number, number] | null => {
+    let best: [number, number] | null = null;
+    let bestDist = 42 / Math.sqrt(boardZoom);
+    for (const c of compsRef.current) {
+      const cnt = nTerminals(c.type);
+      for (let t = 0; t < cnt; t++) {
+        if (exclude && exclude[0] === c.id && exclude[1] === t) continue;
+        const [tx, ty] = termPos(c, t);
+        const d = Math.hypot(pt.x - tx, pt.y - ty);
+        if (d < bestDist) {
+          bestDist = d;
+          best = [c.id, t];
+        }
+      }
+    }
+    return best;
   };
 
   const findComp = (id: number) => compsRef.current.find((c) => c.id === id);
@@ -1211,17 +1377,26 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
         else chosen = GRY;
       }
       wiresRef.current.push({ a: [aId, aTerm], b: [bId, bTerm], i: 0, ph: 0, col: chosen });
+      addLog('تم توصيل سلك بين الطرفين بنجاح');
       setTickRender((t) => t + 1);
     },
-    [wireCol],
+    [addLog, wireCol],
   );
 
   const addComponent = (type: CompType) => {
-    const offset = (compsRef.current.length % 5) * 28;
-    const nc = makeComp(type, 260 + offset, 180 + offset);
+    const idx = compsRef.current.length;
+    const cx = vbX + vbW * 0.5 + ((idx % 4) - 1.5) * 48;
+    const cy = vbY + vbH * 0.5 + ((Math.floor(idx / 4) % 3) - 1) * 48;
+    const nc = makeComp(
+      type,
+      Math.max(85, Math.min(815, Math.round(cx / 10) * 10)),
+      Math.max(70, Math.min(450, Math.round(cy / 10) * 10)),
+    );
     compsRef.current.push(nc);
     setSelId(nc.id);
     setSelWireIdx(null);
+    setMobilePaletteOpen(false);
+    addLog(`تمت إضافة: ${TY[type].n}`);
     setTickRender((t) => t + 1);
   };
 
@@ -1325,46 +1500,373 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
     else totalUse += c.m.pa;
   });
 
-  const paletteTypes: CompType[] = [
-    'battery',
-    'ac',
-    'solar',
-    'res',
-    'bulb',
-    'rheo',
-    'led',
-    'diode',
-    'switch',
-    'fuse',
-    'cap',
-    'ind',
-    'motor',
-    'ldr',
-    'ntc',
-    'magnet',
-    'em',
-    'gencoil',
-    'compass',
-    'reed',
-    'vm',
-    'am',
-    'gnd',
+  const paletteGroups: Array<{ cat: 'src' | 'load' | 'ctrl' | 'mag'; label: string; types: CompType[] }> = [
+    { cat: 'src', label: 'مصادر الطاقة', types: ['battery', 'ac', 'solar', 'gencoil'] },
+    { cat: 'load', label: 'الأحمال والمكونات', types: ['res', 'bulb', 'rheo', 'led', 'diode', 'cap', 'ind', 'motor'] },
+    { cat: 'ctrl', label: 'التحكم والحماية', types: ['switch', 'fuse', 'reed', 'ldr', 'ntc', 'photod'] },
+    { cat: 'mag', label: 'المغناطيس والقياس', types: ['magnet', 'em', 'compass', 'vm', 'am', 'gnd'] },
   ];
 
+  const filteredPaletteTypes =
+    paletteCat === 'all'
+      ? paletteGroups.flatMap((g) => g.types)
+      : paletteGroups.find((g) => g.cat === paletteCat)?.types || [];
+
+  const renderPaletteGlyph = (t: CompType) => {
+    switch (t) {
+      case 'battery':
+        return (
+          <svg viewBox="0 0 36 22" className="w-7 h-5 shrink-0">
+            <rect x="2" y="4" width="10" height="14" rx="2" fill="#d97706" />
+            <rect x="12" y="4" width="22" height="14" rx="2" fill="#2563eb" />
+            <text x="23" y="14" textAnchor="middle" fontSize="9" fontWeight="bold" fill="#fff">V</text>
+          </svg>
+        );
+      case 'ac':
+        return (
+          <svg viewBox="0 0 36 22" className="w-7 h-5 shrink-0">
+            <rect x="2" y="3" width="32" height="16" rx="4" fill="#064e3b" stroke="#34d399" strokeWidth="1.5" />
+            <path d="M7 11 Q12 4 18 11 T29 11" fill="none" stroke="#34d399" strokeWidth="2" />
+          </svg>
+        );
+      case 'bulb':
+        return (
+          <svg viewBox="0 0 36 22" className="w-7 h-5 shrink-0">
+            <circle cx="18" cy="11" r="8" fill="#fef08a" stroke="#f59e0b" strokeWidth="2" />
+            <path d="M14 14 L18 8 L22 14" fill="none" stroke="#d97706" strokeWidth="1.8" />
+          </svg>
+        );
+      case 'res':
+        return (
+          <svg viewBox="0 0 36 22" className="w-7 h-5 shrink-0">
+            <line x1="2" y1="11" x2="34" y2="11" stroke="#94a3b8" strokeWidth="2" />
+            <rect x="8" y="6" width="20" height="10" rx="3" fill="#d9b98a" />
+            <rect x="12" y="6" width="3" height="10" fill="#b91c1c" />
+            <rect x="20" y="6" width="3" height="10" fill="#1e293b" />
+          </svg>
+        );
+      case 'switch':
+        return (
+          <svg viewBox="0 0 36 22" className="w-7 h-5 shrink-0">
+            <circle cx="8" cy="14" r="3" fill="#e2e8f0" />
+            <circle cx="28" cy="14" r="3" fill="#e2e8f0" />
+            <line x1="8" y1="14" x2="26" y2="5" stroke="#f87171" strokeWidth="2.5" strokeLinecap="round" />
+          </svg>
+        );
+      case 'magnet':
+        return (
+          <svg viewBox="0 0 36 22" className="w-7 h-5 shrink-0">
+            <rect x="3" y="4" width="15" height="14" rx="2" fill="#2563eb" />
+            <rect x="18" y="4" width="15" height="14" rx="2" fill="#dc2626" />
+            <text x="10.5" y="14" textAnchor="middle" fontSize="9" fontWeight="bold" fill="#fff">S</text>
+            <text x="25.5" y="14" textAnchor="middle" fontSize="9" fontWeight="bold" fill="#fff">N</text>
+          </svg>
+        );
+      case 'compass':
+        return (
+          <svg viewBox="0 0 36 22" className="w-7 h-5 shrink-0">
+            <circle cx="18" cy="11" r="9" fill="#f8fafc" stroke="#475569" strokeWidth="1.8" />
+            <polygon points="18,4 21,11 15,11" fill="#dc2626" />
+            <polygon points="18,18 21,11 15,11" fill="#334155" />
+          </svg>
+        );
+      default:
+        return (
+          <span
+            className="flex h-6 w-7 items-center justify-center rounded-md text-[10px] font-extrabold text-slate-950 shrink-0"
+            style={{ backgroundColor: DEF_COLOR[t] }}
+          >
+            {t === 'vm' ? 'V' : t === 'am' ? 'A' : t === 'gnd' ? '⏚' : t === 'led' ? 'LED' : t === 'cap' ? 'C' : t === 'ind' ? 'L' : '⚡'}
+          </span>
+        );
+    }
+  };
+
+  const renderInspectorContent = () => (
+    <>
+      <div className="grid grid-cols-4 border-b border-slate-800 p-1 gap-1 text-[11px] font-bold shrink-0">
+        {(
+          [
+            ['props', 'الخصائص', <Cpu className="w-3.5 h-3.5" />],
+            ['meters', 'القياسات', <Activity className="w-3.5 h-3.5" />],
+            ['laws', 'القوانين', <BookOpen className="w-3.5 h-3.5" />],
+            ['check', 'الفحص', <AlertTriangle className="w-3.5 h-3.5" />],
+          ] as const
+        ).map(([id, label, icon]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setSideTab(id)}
+            className={`flex min-h-[38px] items-center justify-center gap-1 rounded-lg py-1.5 cursor-pointer ${
+              sideTab === id ? 'bg-sky-600 text-white' : 'text-slate-400 hover:bg-slate-800'
+            }`}
+          >
+            {icon}
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="flex-1 overflow-y-auto xl-scroll p-3 space-y-3 text-xs">
+        {sideTab === 'props' && (
+          <>
+            {selComp ? (
+              <div className="space-y-2.5">
+                <div className="rounded-xl border border-slate-800 bg-slate-900 p-2.5">
+                  <div className="font-extrabold text-sm text-sky-300">
+                    {TY[selComp.type].n} #{selComp.id} {selComp.burnt ? '(محترق)' : ''}
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-300 leading-relaxed">{INFO[selComp.type][0]}</p>
+                  <div dir="ltr" className="mt-1 text-[11px] font-mono-num text-amber-300">
+                    {INFO[selComp.type][1]}
+                  </div>
+                </div>
+
+                {TY[selComp.type].f.map((f) => {
+                  const val = selComp.p[f.k];
+                  if (f.ty === 'b') {
+                    return (
+                      <label key={f.k} className="flex min-h-[44px] items-center justify-between rounded-lg bg-slate-900 px-3 py-2 border border-slate-800 cursor-pointer">
+                        <span>{f.l}</span>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(val)}
+                          onChange={(e) => {
+                            selComp.p[f.k] = e.target.checked;
+                            setTickRender((t) => t + 1);
+                          }}
+                          className="h-5 w-5 accent-sky-500"
+                        />
+                      </label>
+                    );
+                  }
+                  if (f.ty === 'c') {
+                    return (
+                      <label key={f.k} className="flex min-h-[44px] items-center justify-between rounded-lg bg-slate-900 px-3 py-2 border border-slate-800">
+                        <span>{f.l}</span>
+                        <input
+                          type="color"
+                          value={val}
+                          onChange={(e) => {
+                            selComp.p[f.k] = e.target.value;
+                            setTickRender((t) => t + 1);
+                          }}
+                        />
+                      </label>
+                    );
+                  }
+                  const numVal = Number(val);
+                  const mn = f.ty === 's' ? 0 : (f.mn ?? 0);
+                  const mx = f.ty === 's' ? 100 : (f.mx ?? 100);
+                  const step = f.step ?? (mx - mn) / 100;
+                  const sliderVal = Math.min(mx, Math.max(mn, Number.isFinite(numVal) ? numVal : mn));
+                  return (
+                    <div key={f.k} className="rounded-lg bg-slate-900 p-2.5 border border-slate-800 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-200">
+                          {f.l} {f.u ? `(${f.u})` : ''}
+                        </span>
+                        <input
+                          type="number"
+                          dir="ltr"
+                          min={mn}
+                          step={step}
+                          value={Number.isFinite(numVal) ? numVal : 0}
+                          onChange={(e) => {
+                            const next = parseFloat(e.target.value);
+                            if (Number.isFinite(next)) {
+                              selComp.p[f.k] = Math.max(mn, next);
+                              setTickRender((t) => t + 1);
+                            }
+                          }}
+                          className="w-20 rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-left font-mono-num text-xs font-bold text-sky-300 focus:border-sky-500 focus:outline-none"
+                        />
+                      </div>
+                      <input
+                        type="range"
+                        min={mn}
+                        max={mx}
+                        step={step}
+                        value={sliderVal}
+                        onChange={(e) => {
+                          selComp.p[f.k] = parseFloat(e.target.value);
+                          setTickRender((t) => t + 1);
+                        }}
+                        className="w-full accent-sky-500 touch-manipulation cursor-pointer"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-3 text-slate-300 leading-relaxed space-y-1.5">
+                <div className="font-bold text-sky-300">طريقة الاستخدام والتوصيل السريع:</div>
+                <p>• لتوصيل سلك: المس أي دائرة طرف (+ أو −) واسحب بإصبعك للطرف الآخر، أو انقر على طرف ثم انقر على الطرف الثاني.</p>
+                <p>• لتحريك عنصر: اسحب جسم العنصر إلى أي موضع على اللوحة.</p>
+                <p>• لتعديل القيم: المس أي عنصر لتظهر خصائصه هنا فوراً.</p>
+              </div>
+            )}
+          </>
+        )}
+
+        {sideTab === 'meters' && (
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-2.5">
+                <div className="text-[11px] text-slate-400">القدرة المولّدة</div>
+                <div className="font-mono-num text-sm font-bold text-emerald-400">{fmt(totalGen, 'W')}</div>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-900 p-2.5">
+                <div className="text-[11px] text-slate-400">القدرة المستهلكة</div>
+                <div className="font-mono-num text-sm font-bold text-amber-300">{fmt(totalUse, 'W')}</div>
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-1 flex justify-between text-[11px] text-slate-400">
+                <span>راسم الإشارة (V أزرق / I أحمر)</span>
+                <span className="font-mono-num">{(simTimeRef.current * 1000).toFixed(0)} ms</span>
+              </div>
+              <canvas ref={waveCanvasRef} className="h-[110px] w-full rounded-xl border border-slate-800" />
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-[11px] border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-800 text-slate-400">
+                    <th className="py-1 text-right">الجهاز</th>
+                    <th className="py-1">V</th>
+                    <th className="py-1">I</th>
+                    <th className="py-1">P</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {compsRef.current
+                    .filter((c) => !NOS.has(c.type))
+                    .map((c) => (
+                      <tr key={c.id} className="border-b border-slate-900">
+                        <td className="py-1.5 font-semibold">{TY[c.type].n}</td>
+                        <td className="py-1.5 text-center font-mono-num">{fmt(Math.sqrt(c.m.v2), 'V')}</td>
+                        <td className="py-1.5 text-center font-mono-num">{fmt(Math.sqrt(c.m.i2), 'A')}</td>
+                        <td className="py-1.5 text-center font-mono-num">{fmt(Math.abs(c.m.pa), 'W')}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {sideTab === 'laws' && (
+          <div className="space-y-2.5">
+            {LAWS.map((L, idx) => {
+              const vals = lawVals[idx] || {};
+              const results = L.calc(vals);
+              return (
+                <div key={L.t} className="rounded-xl border border-slate-800 bg-slate-900 p-2.5 space-y-2">
+                  <div className="font-bold text-sky-300">{L.t}</div>
+                  <div dir="ltr" className="rounded bg-slate-950 px-2 py-1 font-mono-num text-[11px] text-amber-300">
+                    {L.f}
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {L.inputs.map((inp) => (
+                      <label key={inp.k} className="text-[11px]">
+                        <span className="text-slate-400">{inp.l}</span>
+                        <input
+                          type="number"
+                          step="any"
+                          value={vals[inp.k] ?? inp.d}
+                          onChange={(e) => {
+                            const nv = parseFloat(e.target.value) || 0;
+                            setLawVals((prev) => ({
+                              ...prev,
+                              [idx]: { ...prev[idx], [inp.k]: nv },
+                            }));
+                          }}
+                          className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-white"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  <div className="space-y-0.5 text-[11px] text-emerald-300">
+                    {results.map(([label, val]) => (
+                      <div key={label}>
+                        {label}: <strong className="font-mono-num">{val}</strong>
+                      </div>
+                    ))}
+                  </div>
+                  {L.pre && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const arr = L.inputs.map((inp) => vals[inp.k] || inp.d);
+                        loadPreset(L.pre!, arr);
+                        setMobileInspectorOpen(false);
+                      }}
+                      className="w-full min-h-[40px] rounded-lg bg-sky-700 py-1.5 text-[11px] font-bold text-white hover:bg-sky-600 cursor-pointer"
+                    >
+                      ابْنِ الدائرة بهذه القيم
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {sideTab === 'check' && (
+          <div className="space-y-2">
+            {diagnostics.map((d, idx) => (
+              <div
+                key={idx}
+                className={`rounded-xl border p-2.5 text-xs ${
+                  d.t === 'err'
+                    ? 'border-rose-700 bg-rose-950/60 text-rose-200'
+                    : d.t === 'warn'
+                      ? 'border-amber-700 bg-amber-950/60 text-amber-200'
+                      : d.t === 'ok'
+                        ? 'border-emerald-700 bg-emerald-950/60 text-emerald-200'
+                        : 'border-sky-800 bg-sky-950/50 text-sky-200'
+                }`}
+              >
+                {d.m}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-slate-900 text-slate-100">
-      {/* Circuit Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs">
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-slate-900 text-slate-100">
+      {/* Circuit Top Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs shrink-0">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setRun((r) => !r)}
-            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold cursor-pointer ${
+            className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold cursor-pointer ${
               run ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-200'
             }`}
           >
-            {run ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            {run ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
             <span>{run ? 'إيقاف' : 'تشغيل'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setWireMode((w) => !w);
+              setPendTerm(null);
+              setSnapTerm(null);
+            }}
+            className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg px-3 py-1.5 font-bold cursor-pointer ${
+              wireMode ? 'bg-amber-500 text-slate-950 ring-2 ring-amber-300' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+            }`}
+          >
+            <Unplug className="w-4 h-4" />
+            <span>{wireMode ? 'التوصيل باللمس مُفعّل' : 'توصيل سلك'}</span>
           </button>
 
           <button
@@ -1380,30 +1882,17 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
               });
               setTickRender((t) => t + 1);
             }}
-            className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1.5 hover:bg-slate-700 cursor-pointer"
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1.5 hover:bg-slate-700 cursor-pointer"
+            title="إعادة تشغيل"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>إعادة</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setWireMode((w) => !w);
-              setPendTerm(null);
-            }}
-            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold cursor-pointer ${
-              wireMode ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
-            }`}
-          >
-            <Unplug className="w-3.5 h-3.5" />
-            <span>{wireMode ? 'وضع التوصيل مفعل' : 'توصيل سلك'}</span>
+            <RotateCcw className="w-4 h-4" />
+            <span className="hidden sm:inline">إعادة</span>
           </button>
 
           <select
             value={wireCol}
             onChange={(e) => setWireCol(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-white"
+            className="hidden sm:block h-[38px] rounded-lg border border-slate-700 bg-slate-800 px-2 text-xs text-white"
             aria-label="لون السلك"
           >
             <option value="auto">لون السلك: تلقائي</option>
@@ -1420,10 +1909,10 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
               if (e.target.value) loadPreset(e.target.value);
               e.target.value = '';
             }}
-            className="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-white"
+            className="h-[38px] max-w-[145px] sm:max-w-none rounded-lg border border-slate-700 bg-slate-800 px-2 text-xs text-white"
             aria-label="دوائر جاهزة"
           >
-            <option value="">أمثلة جاهزة ({Object.keys(PRESETS).length})...</option>
+            <option value="">دوائر جاهزة ({Object.keys(PRESETS).length})...</option>
             {Object.entries(PRESETS).map(([k, p]) => (
               <option key={k} value={k}>
                 {p.name}
@@ -1436,16 +1925,16 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
           <button
             type="button"
             onClick={() => setElectronFlow((f) => !f)}
-            className="rounded-lg bg-slate-800 px-2.5 py-1.5 text-[11px] hover:bg-slate-700 cursor-pointer"
+            className="hidden md:inline-flex min-h-[38px] items-center rounded-lg bg-slate-800 px-2.5 text-[11px] hover:bg-slate-700 cursor-pointer"
           >
-            {electronFlow ? 'الإلكترونات (− → +)' : 'التيار الاصطلاحي (+ → −)'}
+            {electronFlow ? 'الإلكترونات (− → +)' : 'التيار (+ → −)'}
           </button>
           <button
             type="button"
             onClick={saveToStorage}
-            className="inline-flex items-center gap-1 rounded-lg bg-sky-700 px-2.5 py-1.5 font-bold hover:bg-sky-600 cursor-pointer"
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-sky-700 px-2.5 font-bold hover:bg-sky-600 cursor-pointer"
           >
-            <Save className="w-3.5 h-3.5" />
+            <Save className="w-4 h-4" />
             <span className="hidden sm:inline">حفظ</span>
           </button>
           <button
@@ -1456,20 +1945,21 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
               setSelId(null);
               setSelWireIdx(null);
               setPendTerm(null);
+              setSnapTerm(null);
               setTickRender((t) => t + 1);
             }}
-            className="inline-flex items-center gap-1 rounded-lg bg-rose-800/80 px-2.5 py-1.5 hover:bg-rose-700 cursor-pointer"
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-rose-800/80 px-2.5 hover:bg-rose-700 cursor-pointer"
+            title="تفريغ اللوحة"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="w-4 h-4" />
             <span className="hidden sm:inline">تفريغ</span>
           </button>
         </div>
       </div>
 
-      {/* Quick Guided Presets & Live Electrical Summary Bar */}
-      <div className="flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-[11px] overflow-x-auto xl-scroll shrink-0">
+      {/* Quick Presets & Power Bar */}
+      <div className="flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-[11px] overflow-x-auto xl-ribbon-scroll shrink-0">
         <div className="flex items-center gap-1 shrink-0">
-          <span className="font-bold text-sky-400 px-1">تجارب سريعة:</span>
           {(
             [
               ['ohm', 'قانون أوم'],
@@ -1486,7 +1976,7 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
               key={k}
               type="button"
               onClick={() => loadPreset(k)}
-              className="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 font-bold text-slate-200 hover:border-sky-500 hover:bg-slate-700 whitespace-nowrap cursor-pointer"
+              className="min-h-[32px] rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 font-bold text-slate-200 hover:border-sky-500 hover:bg-slate-700 whitespace-nowrap cursor-pointer"
             >
               {lbl}
             </button>
@@ -1500,32 +1990,81 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
 
       {/* Main Workspace */}
       <div className="flex flex-1 min-h-0 flex-col lg:flex-row overflow-hidden">
-        {/* Component Palette Strip */}
-        <div className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-y-auto xl-scroll border-b lg:border-b-0 lg:border-l border-slate-800 bg-slate-950 p-2 lg:w-36 shrink-0">
-          <div className="hidden lg:block text-[11px] font-bold text-slate-400 px-1">الأجهزة والعناصر</div>
-          {paletteTypes.map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => addComponent(t)}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold whitespace-nowrap hover:border-sky-500 hover:bg-slate-800 cursor-pointer shrink-0"
-              title={INFO[t][0]}
-            >
-              <Plus className="w-3 h-3 text-sky-400 shrink-0" />
-              <span>{TY[t].n}</span>
-            </button>
-          ))}
+        {/* Desktop Component Palette Sidebar (Wide, 2-Column Visual Touch Cards) */}
+        <div className="hidden lg:flex lg:flex-col w-60 shrink-0 border-l border-slate-800 bg-slate-950 min-h-0">
+          <div className="p-2 border-b border-slate-800 space-y-2 shrink-0">
+            <div className="text-xs font-extrabold text-sky-300 px-1">لوحة الأجهزة والعناصر</div>
+            <div className="flex flex-wrap gap-1">
+              {(
+                [
+                  ['all', 'الكل'],
+                  ['src', 'مصادر'],
+                  ['load', 'أحمال'],
+                  ['ctrl', 'تحكم'],
+                  ['mag', 'مغناطيس/قياس'],
+                ] as const
+              ).map(([cat, lbl]) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setPaletteCat(cat)}
+                  className={`rounded-md px-2 py-1 text-[10.5px] font-bold cursor-pointer ${
+                    paletteCat === cat ? 'bg-sky-600 text-white' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex-1 overflow-y-auto xl-scroll p-2 grid grid-cols-2 gap-1.5 content-start">
+            {filteredPaletteTypes.map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => addComponent(t)}
+                className="flex flex-col items-center justify-center gap-1 min-h-[58px] rounded-xl border border-slate-800 bg-slate-900 p-2 text-center hover:border-sky-500 hover:bg-slate-800 cursor-pointer transition-colors"
+                title={INFO[t][0]}
+              >
+                {renderPaletteGlyph(t)}
+                <span className="text-[11px] font-bold leading-tight text-slate-200">{TY[t].n}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* SVG Circuit Canvas */}
-        <div className="relative flex-1 min-h-[250px] overflow-hidden bg-[#0a1119]">
+        {/* SVG Circuit Canvas (Spacious on Mobile & Desktop) */}
+        <div className="relative flex-1 min-h-[300px] overflow-hidden bg-[#0a1119]">
           <svg
             ref={boardRef}
-            viewBox="0 0 900 520"
+            viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
             className="h-full w-full select-none touch-none"
             onPointerMove={(e) => {
               const pt = toBoardPt(e.clientX, e.clientY);
               setPointerBoard(pt);
+              if (panDragRef.current) {
+                const svg = boardRef.current;
+                if (svg) {
+                  const rect = svg.getBoundingClientRect();
+                  const dx = ((e.clientX - panDragRef.current.startClientX) / rect.width) * vbW;
+                  const dy = ((e.clientY - panDragRef.current.startClientY) / rect.height) * vbH;
+                  setBoardPan({
+                    x: Math.max(0, Math.min(900 - vbW, panDragRef.current.origX - dx)),
+                    y: Math.max(0, Math.min(520 - vbH, panDragRef.current.origY - dy)),
+                  });
+                }
+                return;
+              }
+              if (wireDragRef.current) {
+                if (Math.hypot(pt.x - wireDragRef.current.startPt.x, pt.y - wireDragRef.current.startPt.y) > 10) {
+                  wireDragRef.current.moved = true;
+                }
+                setSnapTerm(findNearestTerminal(pt, wireDragRef.current.start));
+                return;
+              }
+              if (pendTerm) {
+                setSnapTerm(findNearestTerminal(pt, pendTerm));
+              }
               if (dragRef.current) {
                 const c = findComp(dragRef.current.id);
                 if (c) {
@@ -1535,14 +2074,42 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
                 }
               }
             }}
-            onPointerUp={() => {
+            onPointerUp={(e) => {
+              panDragRef.current = null;
+              if (wireDragRef.current) {
+                const { start, moved } = wireDragRef.current;
+                const pt = toBoardPt(e.clientX, e.clientY);
+                const target = findNearestTerminal(pt, start);
+                wireDragRef.current = null;
+                if (moved && target) {
+                  connectWire(start[0], start[1], target[0], target[1]);
+                  setPendTerm(null);
+                  setSnapTerm(null);
+                }
+              }
+              dragRef.current = null;
+            }}
+            onPointerCancel={() => {
+              panDragRef.current = null;
+              wireDragRef.current = null;
               dragRef.current = null;
             }}
             onPointerDown={(e) => {
-              if (e.target === boardRef.current) {
+              if (e.target === boardRef.current || (e.target as SVGElement).dataset.bg === '1') {
                 setSelId(null);
                 setSelWireIdx(null);
-                setPendTerm(null);
+                if (!wireMode) {
+                  setPendTerm(null);
+                  setSnapTerm(null);
+                }
+                if (boardZoom > 1) {
+                  panDragRef.current = {
+                    startClientX: e.clientX,
+                    startClientY: e.clientY,
+                    origX: vbX,
+                    origY: vbY,
+                  };
+                }
               }
             }}
           >
@@ -1552,7 +2119,7 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
                 <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#142030" strokeWidth="1" />
               </pattern>
             </defs>
-            <rect width="900" height="520" fill="url(#cktGrid)" />
+            <rect width="900" height="520" fill="url(#cktGrid)" data-bg="1" />
 
             {/* Wires + Current Flow Dots */}
             {wiresRef.current.map((w, idx) => {
@@ -1581,7 +2148,6 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
                   onPointerDown={(e) => {
                     e.stopPropagation();
                     if (pendTerm) {
-                      // Split wire into a junction and connect!
                       const pt = toBoardPt(e.clientX, e.clientY);
                       const j = makeComp('jn', Math.round(pt.x / 10) * 10, Math.round(pt.y / 10) * 10);
                       compsRef.current.push(j);
@@ -1590,6 +2156,7 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
                       wiresRef.current.push({ a: [j.id, 0], b: oldB, i: 0, ph: 0, col: w.col });
                       connectWire(pendTerm[0], pendTerm[1], j.id, 0);
                       setPendTerm(null);
+                      setSnapTerm(null);
                     } else {
                       setSelWireIdx(idx);
                       setSelId(null);
@@ -1601,33 +2168,39 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
                     d={d}
                     fill="none"
                     stroke="#cbd5e1"
-                    strokeOpacity={isSelected ? 0.65 : 0.25}
-                    strokeWidth={isSelected ? 10 : 7}
+                    strokeOpacity={isSelected ? 0.7 : 0.28}
+                    strokeWidth={isSelected ? 11 : 7.5}
                     strokeLinejoin="round"
                   />
-                  <path d={d} fill="none" stroke={w.col} strokeWidth={4.5} strokeLinejoin="round" />
-                  <path d={d} fill="none" stroke="transparent" strokeWidth={18} />
+                  <path d={d} fill="none" stroke={w.col} strokeWidth={4.8} strokeLinejoin="round" />
+                  <path d={d} fill="none" stroke="transparent" strokeWidth={24} />
                   {dots.map(([dx, dy], di) => (
-                    <circle key={di} cx={dx} cy={dy} r={3} fill={electronFlow ? '#55b8ff' : '#ffe14d'} />
+                    <circle key={di} cx={dx} cy={dy} r={3.2} fill={electronFlow ? '#55b8ff' : '#ffe14d'} />
                   ))}
                 </g>
               );
             })}
 
-            {/* Pending Wire Line */}
+            {/* Pending Wire Line with Magnetic Snap */}
             {pendTerm && (() => {
               const ca = findComp(pendTerm[0]);
               if (!ca) return null;
               const [ax, ay] = termPos(ca, pendTerm[1]);
+              let tx = pointerBoard.x;
+              let ty = pointerBoard.y;
+              if (snapTerm) {
+                const cb = findComp(snapTerm[0]);
+                if (cb) [tx, ty] = termPos(cb, snapTerm[1]);
+              }
               return (
                 <line
                   x1={ax}
                   y1={ay}
-                  x2={pointerBoard.x}
-                  y2={pointerBoard.y}
-                  stroke="#ffc94d"
-                  strokeWidth={2.5}
-                  strokeDasharray="6 4"
+                  x2={tx}
+                  y2={ty}
+                  stroke={snapTerm ? '#34d399' : '#ffc94d'}
+                  strokeWidth={snapTerm ? 4 : 3}
+                  strokeDasharray={snapTerm ? undefined : '7 5'}
                 />
               );
             })()}
@@ -1647,44 +2220,6 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
 
               return (
                 <g key={c.id}>
-                  {/* Terminals & Leads */}
-                  {Array.from({ length: nTerminals(c.type) }, (_, t) => {
-                    const [tx, ty] = termPos(c, t);
-                    const pol = TY[c.type].pol;
-                    const isPend = pendTerm && pendTerm[0] === c.id && pendTerm[1] === t;
-                    return (
-                      <g key={t}>
-                        {c.type !== 'jn' && (
-                          <line x1={mx} y1={c.y} x2={tx} y2={ty} stroke="#94a3b8" strokeWidth={4} strokeLinecap="round" />
-                        )}
-                        <circle
-                          cx={tx}
-                          cy={ty}
-                          r={wireMode || pendTerm ? 12 : 9}
-                          fill={pol ? (t ? '#1e293b' : '#dc2626') : '#f59e0b'}
-                          stroke={isPend ? '#34d399' : '#ffffff'}
-                          strokeWidth={isPend ? 3 : 1.8}
-                          className="cursor-crosshair"
-                          onPointerDown={(e) => {
-                            e.stopPropagation();
-                            if (pendTerm) {
-                              connectWire(pendTerm[0], pendTerm[1], c.id, t);
-                              setPendTerm(null);
-                            } else {
-                              setPendTerm([c.id, t]);
-                              setSelWireIdx(null);
-                            }
-                          }}
-                        />
-                        {pol && (
-                          <text x={tx} y={ty + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill="#fff" className="pointer-events-none">
-                            {t ? '−' : '+'}
-                          </text>
-                        )}
-                      </g>
-                    );
-                  })}
-
                   {/* Component Body */}
                   {c.type !== 'jn' && (
                     <g
@@ -1692,7 +2227,7 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
                       className="cursor-grab active:cursor-grabbing"
                       onPointerDown={(e) => {
                         e.stopPropagation();
-                        if (wireMode) {
+                        if (wireMode && !pendTerm) {
                           setSelId(c.id);
                           return;
                         }
@@ -1716,7 +2251,7 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
                         rx={10}
                         fill="#172336"
                         stroke={isSel ? '#38bdf8' : '#334155'}
-                        strokeWidth={isSel ? 2.5 : 1.5}
+                        strokeWidth={isSel ? 2.8 : 1.5}
                       />
 
                       {c.type === 'battery' && (
@@ -1844,6 +2379,72 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
                     </g>
                   )}
 
+                  {/* Terminals & Huge Touch Hitboxes (rendered above body so always easy to tap/drag) */}
+                  {Array.from({ length: nTerminals(c.type) }, (_, t) => {
+                    const [tx, ty] = termPos(c, t);
+                    const pol = TY[c.type].pol;
+                    const isPend = Boolean(pendTerm && pendTerm[0] === c.id && pendTerm[1] === t);
+                    const isSnap = Boolean(snapTerm && snapTerm[0] === c.id && snapTerm[1] === t);
+                    const isCandidate = Boolean(pendTerm && !isPend);
+                    return (
+                      <g key={t}>
+                        {c.type !== 'jn' && (
+                          <line x1={mx} y1={c.y} x2={tx} y2={ty} stroke="#94a3b8" strokeWidth={4.5} strokeLinecap="round" />
+                        )}
+                        {(isCandidate || isPend || isSnap || wireMode) && (
+                          <circle
+                            cx={tx}
+                            cy={ty}
+                            r={isSnap ? 23 : 19}
+                            fill={isSnap ? '#34d399' : isPend ? '#fbbf24' : '#38bdf8'}
+                            opacity={isSnap ? 0.35 : 0.2}
+                            className="pointer-events-none"
+                          />
+                        )}
+                        <circle
+                          cx={tx}
+                          cy={ty}
+                          r={isSnap ? 16 : wireMode || pendTerm ? 14 : 11.5}
+                          fill={pol ? (t ? '#1e293b' : '#dc2626') : '#f59e0b'}
+                          stroke={isSnap || isPend ? '#34d399' : '#ffffff'}
+                          strokeWidth={isSnap || isPend ? 3.2 : 2}
+                          className="pointer-events-none"
+                        />
+                        {pol && (
+                          <text x={tx} y={ty + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill="#fff" className="pointer-events-none">
+                            {t ? '−' : '+'}
+                          </text>
+                        )}
+                        {/* Large 47px+ Touch Target Circle */}
+                        <circle
+                          cx={tx}
+                          cy={ty}
+                          r={28}
+                          fill="transparent"
+                          className="cursor-crosshair"
+                          onPointerDown={(e) => {
+                            e.stopPropagation();
+                            const pt = toBoardPt(e.clientX, e.clientY);
+                            if (pendTerm) {
+                              if (pendTerm[0] === c.id && pendTerm[1] === t) {
+                                setPendTerm(null);
+                                setSnapTerm(null);
+                              } else {
+                                connectWire(pendTerm[0], pendTerm[1], c.id, t);
+                                setPendTerm(null);
+                                setSnapTerm(null);
+                              }
+                            } else {
+                              setPendTerm([c.id, t]);
+                              setSelWireIdx(null);
+                              wireDragRef.current = { start: [c.id, t], startPt: pt, moved: false };
+                            }
+                          }}
+                        />
+                      </g>
+                    );
+                  })}
+
                   {/* Readout Text Under Component */}
                   {c.type !== 'jn' && (
                     <g className="pointer-events-none">
@@ -1862,11 +2463,65 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
             })}
           </svg>
 
+          {/* Zoom Controls (Top Right on Canvas) */}
+          <div className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-950/90 p-1 shadow-lg">
+            <button
+              type="button"
+              onClick={() => setBoardZoom((z) => Math.min(2.2, Number((z + 0.25).toFixed(2))))}
+              className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer"
+              title="تكبير اللوحة"
+              aria-label="تكبير اللوحة"
+            >
+              <ZoomIn className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setBoardZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
+              className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer"
+              title="تصغير اللوحة"
+              aria-label="تصغير اللوحة"
+            >
+              <ZoomOut className="w-4 h-4" />
+            </button>
+            {boardZoom > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setBoardZoom(1);
+                  setBoardPan({ x: 0, y: 0 });
+                }}
+                className="flex h-9 items-center gap-1 rounded-lg bg-slate-800 px-2 text-[11px] font-bold hover:bg-slate-700 cursor-pointer"
+                title="إعادة التمركز"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span>{Math.round(boardZoom * 100)}%</span>
+              </button>
+            )}
+          </div>
+
+          {/* Pending Wire Guidance Banner */}
+          {pendTerm && (
+            <div className="absolute top-2.5 left-2.5 right-36 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 flex items-center justify-between gap-2 rounded-xl border border-amber-500 bg-amber-950/95 px-3 py-1.5 text-xs font-bold text-amber-200 shadow-xl">
+              <span className="truncate">🔌 المس الطرف الثاني (أو اسحب السلك إليه)</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPendTerm(null);
+                  setSnapTerm(null);
+                }}
+                className="rounded-md bg-amber-500 px-2 py-0.5 text-slate-950 font-extrabold cursor-pointer shrink-0"
+              >
+                إلغاء
+              </button>
+            </div>
+          )}
+
           {/* Quick Selection Toolbar */}
           {(selComp || selWireIdx !== null) && (
-            <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950/95 px-2.5 py-1.5 text-xs shadow-xl">
+            <div className="absolute bottom-2.5 right-2.5 left-2.5 sm:left-auto flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950/95 px-2.5 py-1.5 text-xs shadow-xl">
               {selComp && (
                 <>
+                  <span className="font-extrabold text-sky-300 px-1">{TY[selComp.type].n}</span>
                   {selComp.type === 'switch' && (
                     <button
                       type="button"
@@ -1874,7 +2529,7 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
                         selComp.p.closed = !selComp.p.closed;
                         setTickRender((t) => t + 1);
                       }}
-                      className="rounded-lg bg-emerald-600 px-2.5 py-1 font-bold text-white cursor-pointer"
+                      className="min-h-[36px] rounded-lg bg-emerald-600 px-3 py-1 font-bold text-white cursor-pointer"
                     >
                       {selComp.p.closed ? 'فتح المفتاح' : 'إغلاق المفتاح'}
                     </button>
@@ -1882,10 +2537,21 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
                   <button
                     type="button"
                     onClick={rotateSelected}
-                    className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 hover:bg-slate-700 cursor-pointer"
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 hover:bg-slate-700 cursor-pointer"
                   >
-                    <RotateCw className="w-3.5 h-3.5" />
+                    <RotateCw className="w-4 h-4" />
                     <span>تدوير</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSideTab('props');
+                      setMobileInspectorOpen(true);
+                    }}
+                    className="lg:hidden inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-sky-700 px-2.5 py-1 font-bold text-white cursor-pointer"
+                  >
+                    <SlidersHorizontal className="w-4 h-4" />
+                    <span>تعديل القيمة</span>
                   </button>
                   {selComp.burnt && (
                     <button
@@ -1895,7 +2561,7 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
                         selComp.heat = 0;
                         setTickRender((t) => t + 1);
                       }}
-                      className="rounded-lg bg-amber-600 px-2.5 py-1 font-bold text-white cursor-pointer"
+                      className="min-h-[36px] rounded-lg bg-amber-600 px-2.5 py-1 font-bold text-white cursor-pointer"
                     >
                       إصلاح
                     </button>
@@ -1905,254 +2571,127 @@ export const CircuitsLab: React.FC<CircuitsLabProps> = ({ onLogObservation, init
               <button
                 type="button"
                 onClick={deleteSelected}
-                className="inline-flex items-center gap-1 rounded-lg bg-rose-700 px-2.5 py-1 font-bold text-white hover:bg-rose-600 cursor-pointer"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-rose-700 px-2.5 py-1 font-bold text-white hover:bg-rose-600 cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-4 h-4" />
                 <span>حذف</span>
               </button>
             </div>
           )}
 
           {/* Events toast */}
-          {eventsLog.length > 0 && (
-            <div className="pointer-events-none absolute top-2 left-2 rounded-lg border border-slate-800 bg-slate-950/90 px-2.5 py-1.5 text-[10.5px] text-sky-300 max-w-[260px]">
+          {eventsLog.length > 0 && !pendTerm && (
+            <div className="pointer-events-none hidden sm:block absolute top-2.5 left-2.5 rounded-lg border border-slate-800 bg-slate-950/90 px-2.5 py-1.5 text-[10.5px] text-sky-300 max-w-[260px]">
               {eventsLog[0]}
             </div>
           )}
         </div>
 
-        {/* Right Side Inspector */}
-        <aside className="w-full lg:w-[320px] shrink-0 max-h-[42dvh] lg:max-h-none flex flex-col border-t lg:border-t-0 lg:border-r border-slate-800 bg-slate-950">
-          <div className="grid grid-cols-4 border-b border-slate-800 p-1 gap-1 text-[11px] font-bold">
-            {(
-              [
-                ['props', 'الخصائص', <Cpu className="w-3.5 h-3.5" />],
-                ['meters', 'القياسات', <Activity className="w-3.5 h-3.5" />],
-                ['laws', 'القوانين', <BookOpen className="w-3.5 h-3.5" />],
-                ['check', 'الفحص', <AlertTriangle className="w-3.5 h-3.5" />],
-              ] as const
-            ).map(([id, label, icon]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setSideTab(id)}
-                className={`flex items-center justify-center gap-1 rounded-lg py-1.5 cursor-pointer ${
-                  sideTab === id ? 'bg-sky-600 text-white' : 'text-slate-400 hover:bg-slate-800'
-                }`}
-              >
-                {icon}
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="flex-1 overflow-y-auto xl-scroll p-3 space-y-3 text-xs">
-            {sideTab === 'props' && (
-              <>
-                {selComp ? (
-                  <div className="space-y-2.5">
-                    <div className="rounded-xl border border-slate-800 bg-slate-900 p-2.5">
-                      <div className="font-extrabold text-sm text-sky-300">
-                        {TY[selComp.type].n} #{selComp.id} {selComp.burnt ? '(محترق)' : ''}
-                      </div>
-                      <p className="mt-1 text-[11px] text-slate-300 leading-relaxed">{INFO[selComp.type][0]}</p>
-                      <div dir="ltr" className="mt-1 text-[11px] font-mono-num text-amber-300">
-                        {INFO[selComp.type][1]}
-                      </div>
-                    </div>
-
-                    {TY[selComp.type].f.map((f) => {
-                      const val = selComp.p[f.k];
-                      if (f.ty === 'b') {
-                        return (
-                          <label key={f.k} className="flex items-center justify-between rounded-lg bg-slate-900 px-3 py-2 border border-slate-800">
-                            <span>{f.l}</span>
-                            <input
-                              type="checkbox"
-                              checked={Boolean(val)}
-                              onChange={(e) => {
-                                selComp.p[f.k] = e.target.checked;
-                                setTickRender((t) => t + 1);
-                              }}
-                              className="h-4 w-4 accent-sky-500"
-                            />
-                          </label>
-                        );
-                      }
-                      if (f.ty === 'c') {
-                        return (
-                          <label key={f.k} className="flex items-center justify-between rounded-lg bg-slate-900 px-3 py-2 border border-slate-800">
-                            <span>{f.l}</span>
-                            <input
-                              type="color"
-                              value={val}
-                              onChange={(e) => {
-                                selComp.p[f.k] = e.target.value;
-                                setTickRender((t) => t + 1);
-                              }}
-                            />
-                          </label>
-                        );
-                      }
-                      const mn = f.ty === 's' ? 0 : f.ty === 'r' ? (f.mn ?? -20) : Math.max(0.01, val / 10);
-                      const mx = f.ty === 's' ? 100 : f.ty === 'r' ? (f.mx ?? 150) : Math.max(10, val * 4);
-                      return (
-                        <div key={f.k} className="rounded-lg bg-slate-900 p-2 border border-slate-800 space-y-1">
-                          <div className="flex justify-between">
-                            <span>
-                              {f.l} {f.u ? `(${f.u})` : ''}
-                            </span>
-                            <strong className="font-mono-num text-sky-300">{Number(val).toFixed(2)}</strong>
-                          </div>
-                          <input
-                            type="range"
-                            min={mn}
-                            max={mx}
-                            step={(mx - mn) / 100}
-                            value={val}
-                            onChange={(e) => {
-                              selComp.p[f.k] = parseFloat(e.target.value);
-                              setTickRender((t) => t + 1);
-                            }}
-                            className="w-full accent-sky-500"
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="rounded-xl border border-slate-800 bg-slate-900 p-3 text-slate-300 leading-relaxed">
-                    انقر على أي عنصر لتعديل قيمه ومعرفة قانونه، أو انقر على طرفين (الدوائر الملونة) لتوصيل سلك بينهما. يمكنك أيضاً تفعيل زر «توصيل سلك» على الهاتف.
-                  </div>
-                )}
-              </>
-            )}
-
-            {sideTab === 'meters' && (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-xl border border-slate-800 bg-slate-900 p-2.5">
-                    <div className="text-[11px] text-slate-400">القدرة المولّدة</div>
-                    <div className="font-mono-num text-sm font-bold text-emerald-400">{fmt(totalGen, 'W')}</div>
-                  </div>
-                  <div className="rounded-xl border border-slate-800 bg-slate-900 p-2.5">
-                    <div className="text-[11px] text-slate-400">القدرة المستهلكة</div>
-                    <div className="font-mono-num text-sm font-bold text-amber-300">{fmt(totalUse, 'W')}</div>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mb-1 flex justify-between text-[11px] text-slate-400">
-                    <span>راسم الإشارة (V أزرق / I أحمر)</span>
-                    <span className="font-mono-num">{(simTimeRef.current * 1000).toFixed(0)} ms</span>
-                  </div>
-                  <canvas ref={waveCanvasRef} className="h-[110px] w-full rounded-xl border border-slate-800" />
-                </div>
-
-                <table className="w-full text-[11px] border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-800 text-slate-400">
-                      <th className="py-1 text-right">الجهاز</th>
-                      <th className="py-1">V</th>
-                      <th className="py-1">I</th>
-                      <th className="py-1">P</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {compsRef.current
-                      .filter((c) => !NOS.has(c.type))
-                      .map((c) => (
-                        <tr key={c.id} className="border-b border-slate-900">
-                          <td className="py-1 font-semibold">{TY[c.type].n}</td>
-                          <td className="py-1 text-center font-mono-num">{fmt(Math.sqrt(c.m.v2), 'V')}</td>
-                          <td className="py-1 text-center font-mono-num">{fmt(Math.sqrt(c.m.i2), 'A')}</td>
-                          <td className="py-1 text-center font-mono-num">{fmt(Math.abs(c.m.pa), 'W')}</td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {sideTab === 'laws' && (
-              <div className="space-y-2.5">
-                {LAWS.map((L, idx) => {
-                  const vals = lawVals[idx] || {};
-                  const results = L.calc(vals);
-                  return (
-                    <div key={L.t} className="rounded-xl border border-slate-800 bg-slate-900 p-2.5 space-y-2">
-                      <div className="font-bold text-sky-300">{L.t}</div>
-                      <div dir="ltr" className="rounded bg-slate-950 px-2 py-1 font-mono-num text-[11px] text-amber-300">
-                        {L.f}
-                      </div>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {L.inputs.map((inp) => (
-                          <label key={inp.k} className="text-[11px]">
-                            <span className="text-slate-400">{inp.l}</span>
-                            <input
-                              type="number"
-                              step="any"
-                              value={vals[inp.k] ?? inp.d}
-                              onChange={(e) => {
-                                const nv = parseFloat(e.target.value) || 0;
-                                setLawVals((prev) => ({
-                                  ...prev,
-                                  [idx]: { ...prev[idx], [inp.k]: nv },
-                                }));
-                              }}
-                              className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-white"
-                            />
-                          </label>
-                        ))}
-                      </div>
-                      <div className="space-y-0.5 text-[11px] text-emerald-300">
-                        {results.map(([label, val]) => (
-                          <div key={label}>
-                            {label}: <strong className="font-mono-num">{val}</strong>
-                          </div>
-                        ))}
-                      </div>
-                      {L.pre && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const arr = L.inputs.map((inp) => vals[inp.k] || inp.d);
-                            loadPreset(L.pre!, arr);
-                          }}
-                          className="w-full rounded-lg bg-sky-700 py-1.5 text-[11px] font-bold text-white hover:bg-sky-600 cursor-pointer"
-                        >
-                          ابْنِ الدائرة بهذه القيم
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {sideTab === 'check' && (
-              <div className="space-y-2">
-                {diagnostics.map((d, idx) => (
-                  <div
-                    key={idx}
-                    className={`rounded-xl border p-2.5 text-xs ${
-                      d.t === 'err'
-                        ? 'border-rose-700 bg-rose-950/60 text-rose-200'
-                        : d.t === 'warn'
-                          ? 'border-amber-700 bg-amber-950/60 text-amber-200'
-                          : d.t === 'ok'
-                            ? 'border-emerald-700 bg-emerald-950/60 text-emerald-200'
-                            : 'border-sky-800 bg-sky-950/50 text-sky-200'
-                    }`}
-                  >
-                    {d.m}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+        {/* Desktop Right Side Inspector (>= 1024px) */}
+        <aside className="hidden lg:flex w-[320px] shrink-0 flex-col border-r border-slate-800 bg-slate-950">
+          {renderInspectorContent()}
         </aside>
       </div>
+
+      {/* Mobile Touch Bottom Action Bar (< 1024px) */}
+      <div className="lg:hidden flex items-center justify-between gap-1.5 border-t border-slate-800 bg-slate-950 px-2 py-1.5 shrink-0">
+        <button
+          type="button"
+          onClick={() => setMobilePaletteOpen(true)}
+          className="flex flex-1 min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-3 text-xs font-extrabold text-white cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          <span>إضافة أداة ({filteredPaletteTypes.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSideTab('props');
+            setMobileInspectorOpen(true);
+          }}
+          className="flex flex-1 min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-bold text-slate-100 cursor-pointer"
+        >
+          <Wrench className="w-4 h-4 text-sky-400" />
+          <span>الخصائص والقياسات</span>
+        </button>
+      </div>
+
+      {/* Mobile Side Drawer: Large Touch Component Toolbox */}
+      {mobilePaletteOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex justify-start">
+          <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs" onClick={() => setMobilePaletteOpen(false)} />
+          <aside className="relative z-10 flex h-full w-[90vw] max-w-[380px] flex-col bg-slate-950 text-white border-l border-slate-800 shadow-2xl safe-top-offset safe-bottom-offset">
+            <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-3 shrink-0">
+              <div className="font-extrabold text-sm text-sky-300">أضف جهازاً أو عنصراً إلى اللوحة</div>
+              <button
+                type="button"
+                onClick={() => setMobilePaletteOpen(false)}
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800 text-slate-200 cursor-pointer"
+                aria-label="إغلاق لوحة الأدوات"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex gap-1.5 overflow-x-auto p-2.5 border-b border-slate-800 shrink-0">
+              {(
+                [
+                  ['all', 'الكل'],
+                  ['src', 'مصادر'],
+                  ['load', 'أحمال'],
+                  ['ctrl', 'تحكم'],
+                  ['mag', 'مغناطيس/قياس'],
+                ] as const
+              ).map(([cat, lbl]) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setPaletteCat(cat)}
+                  className={`min-h-[36px] rounded-lg px-3 text-xs font-bold whitespace-nowrap cursor-pointer ${
+                    paletteCat === cat ? 'bg-sky-600 text-white' : 'bg-slate-900 text-slate-300 border border-slate-800'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+            <div className="flex-1 overflow-y-auto xl-scroll p-3 grid grid-cols-2 gap-2 content-start">
+              {filteredPaletteTypes.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => addComponent(t)}
+                  className="flex flex-col items-center justify-center gap-1.5 min-h-[68px] rounded-xl border border-slate-800 bg-slate-900 p-2.5 text-center hover:border-sky-500 active:scale-[0.98] cursor-pointer"
+                >
+                  {renderPaletteGlyph(t)}
+                  <span className="text-xs font-bold text-slate-100">{TY[t].n}</span>
+                </button>
+              ))}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Mobile Side Drawer: Full-Height Inspector (Props / Meters / Laws / Diagnostics) */}
+      {mobileInspectorOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex justify-end">
+          <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs" onClick={() => setMobileInspectorOpen(false)} />
+          <aside className="relative z-10 flex h-full w-[90vw] max-w-[390px] flex-col bg-slate-950 text-white border-r border-slate-800 shadow-2xl safe-top-offset safe-bottom-offset">
+            <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-2.5 shrink-0">
+              <div className="font-extrabold text-sm text-sky-300">خصائص الدائرة والقياسات</div>
+              <button
+                type="button"
+                onClick={() => setMobileInspectorOpen(false)}
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800 text-slate-200 cursor-pointer"
+                aria-label="إغلاق الخصائص"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {renderInspectorContent()}
+          </aside>
+        </div>
+      )}
     </div>
   );
 };
