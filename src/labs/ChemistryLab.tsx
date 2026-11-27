@@ -557,7 +557,7 @@ export const ChemistryLab: React.FC<ChemistryLabProps> = ({
       const waterLevel = iceTemp <= 0 ? 18 : iceTemp < 100 ? 64 : clamp(64 - ((iceTemp - 100) / 20) * 32, 22, 64);
 
       return (
-        <svg viewBox="0 0 920 500" className="w-full h-full max-h-full select-none">
+        <svg viewBox="0 0 920 500" className="w-full aspect-[920/500] max-h-full select-none">
           <rect x="0" y="420" width="920" height="80" fill={dark ? '#1e293b' : '#cbd5e1'} />
           <text x="460" y="34" fontSize="18" fontWeight="bold" fill={textCol} textAnchor="middle">
             مختبر التمييز بين التغير الفيزيائي والتغير الكيميائي
@@ -691,7 +691,7 @@ export const ChemistryLab: React.FC<ChemistryLabProps> = ({
     // 2. Filtration & Evaporation
     if (expId === 'filtration_evap') {
       return (
-        <svg viewBox="0 0 920 500" className="w-full h-full max-h-full select-none">
+        <svg viewBox="0 0 920 500" className="w-full aspect-[920/500] max-h-full select-none">
           <rect x="0" y="420" width="920" height="80" fill={dark ? '#1e293b' : '#cbd5e1'} />
           <text x="460" y="34" fontSize="18" fontWeight="bold" fill={textCol} textAnchor="middle">
             فصل مخلوط الرمل والملح والماء بالترشيح والتبخير
@@ -793,7 +793,7 @@ export const ChemistryLab: React.FC<ChemistryLabProps> = ({
     // 3. Acids & Bases Indicators
     if (expId === 'acids_bases') {
       return (
-        <svg viewBox="0 0 920 500" className="w-full h-full max-h-full select-none">
+        <svg viewBox="0 0 920 500" className="w-full aspect-[920/500] max-h-full select-none">
           <rect x="0" y="425" width="920" height="75" fill={dark ? '#1e293b' : '#cbd5e1'} />
           <text x="460" y="36" fontSize="18" fontWeight="bold" fill={textCol} textAnchor="middle">
             الكشف عن الحموض والقواعد باستخدام {indicatorType === 'litmus' ? 'ورق تباع الشمس' : 'كاشف الملفوف الأحمر الطبيعي'}
@@ -870,7 +870,7 @@ export const ChemistryLab: React.FC<ChemistryLabProps> = ({
       const powderBubbles = rateRunning && powderRemain > 0.02 ? 14 : 0;
 
       return (
-        <svg viewBox="0 0 920 500" className="w-full h-full max-h-full select-none">
+        <svg viewBox="0 0 920 500" className="w-full aspect-[920/500] max-h-full select-none">
           <rect x="0" y="425" width="920" height="75" fill={dark ? '#1e293b' : '#cbd5e1'} />
           <text x="460" y="35" fontSize="18" fontWeight="bold" fill={textCol} textAnchor="middle">
             تأثير مساحة السطح في سرعة التفاعل الكيميائي (نفس الكتلة ونفس حجم الخل)
@@ -960,7 +960,7 @@ export const ChemistryLab: React.FC<ChemistryLabProps> = ({
     if (expId === 'co2_prep') {
       const milkOpacity = clamp(co2Progress / 100, 0, 0.92);
       return (
-        <svg viewBox="0 0 920 500" className="w-full h-full max-h-full select-none">
+        <svg viewBox="0 0 920 500" className="w-full aspect-[920/500] max-h-full select-none">
           <rect x="0" y="425" width="920" height="75" fill={dark ? '#1e293b' : '#cbd5e1'} />
           <text x="460" y="36" fontSize="18" fontWeight="bold" fill={textCol} textAnchor="middle">
             تحضير غاز ثنائي أكسيد الكربون CO₂ والكشف عنه بماء الجير الرائق
@@ -1045,7 +1045,7 @@ export const ChemistryLab: React.FC<ChemistryLabProps> = ({
       const bulbLit = condSolution === 'nacl';
       const glowAlpha = bulbLit ? clamp(condCurrentMa / 240, 0.25, 0.95) : 0;
       return (
-        <svg viewBox="0 0 920 500" className="w-full h-full max-h-full select-none">
+        <svg viewBox="0 0 920 500" className="w-full aspect-[920/500] max-h-full select-none">
           <rect x="0" y="425" width="920" height="75" fill={dark ? '#1e293b' : '#cbd5e1'} />
           <text x="460" y="34" fontSize="18" fontWeight="bold" fill={textCol} textAnchor="middle">
             التوصيل الكهربائي للمحاليل المائية ودور الأيونات الحرة
@@ -1120,7 +1120,7 @@ export const ChemistryLab: React.FC<ChemistryLabProps> = ({
     // 9. Secondary Titration
     const flaskCol = titrationPh >= 8.2 ? '#f472b6' : '#e0f2fe';
     return (
-      <svg viewBox="0 0 920 500" className="w-full h-full max-h-full select-none">
+      <svg viewBox="0 0 920 500" className="w-full aspect-[920/500] max-h-full select-none">
         <rect x="0" y="425" width="920" height="75" fill={dark ? '#1e293b' : '#cbd5e1'} />
         <text x="460" y="34" fontSize="18" fontWeight="bold" fill={textCol} textAnchor="middle">
           المعايرة الحمضية-القاعدية (25 mL HCl + NaOH) — pH = {titrationPh.toFixed(2)}
@@ -1168,6 +1168,67 @@ export const ChemistryLab: React.FC<ChemistryLabProps> = ({
         onProgressChange?.();
       }}
       onOpenReport={() => setReportOpen(true)}
+      hideDesktopAside={expId === 'periodic_3d'}
+      sideMenu={(closeMenu) => (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-1.5">
+            {(
+              [
+                ['all', 'كل الصفوف'],
+                ['m1', 'الأول المتوسط'],
+                ['m2', 'الثاني المتوسط'],
+                ['m3', 'الثالث المتوسط'],
+                ['sec', 'الإعدادية 3D'],
+              ] as const
+            ).map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => {
+                  setStageFilter(k);
+                  const first = k === 'all' ? CHEM_EXPS[0] : CHEM_EXPS.find((x) => x.stage === k);
+                  if (first) setExpId(first.id);
+                }}
+                className={`min-h-[38px] rounded-xl px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
+                  stageFilter === k
+                    ? 'bg-violet-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-1.5">
+            {visibleExps.map((ex) => {
+              const active = ex.id === expId;
+              const done = completedList.includes(ex.id);
+              return (
+                <button
+                  key={ex.id}
+                  type="button"
+                  onClick={() => {
+                    setExpId(ex.id);
+                    closeMenu();
+                  }}
+                  className={`w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border p-2.5 text-right text-xs transition-colors cursor-pointer ${
+                    active
+                      ? 'border-violet-500 bg-violet-50 dark:bg-violet-950/50 text-violet-900 dark:text-violet-200 font-extrabold'
+                      : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                  }`}
+                >
+                  <div>
+                    <div className="text-[10px] font-bold text-violet-600 dark:text-violet-400">{ex.stageLabel}</div>
+                    <div>{ex.name}</div>
+                  </div>
+                  {done && <span className="shrink-0 text-emerald-600 dark:text-emerald-400 font-bold">✓</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       headerControls={
         <div className="flex items-center gap-1.5">
           <select
@@ -1542,10 +1603,40 @@ export const ChemistryLab: React.FC<ChemistryLabProps> = ({
       {expId === 'periodic_3d' ? (
         <Material3DSimulator />
       ) : expId === 'vsepr_3d' ? (
-        <Molecule3DView mol={activeMol} onAtomTap={setAtomTapInfo} />
+        <div className="w-full min-h-[340px] h-full flex flex-col">
+          <div className="flex-1 min-h-[300px]">
+            <Molecule3DView mol={activeMol} onAtomTap={setAtomTapInfo} />
+          </div>
+          <div className="lg:hidden p-3 bg-slate-900 text-violet-200 text-xs border-t border-slate-800 space-y-1">
+            <div className="font-bold">{activeMol.formula} — {activeMol.name} ({activeMol.shape} | {activeMol.angle})</div>
+            <div>{atomTapInfo}</div>
+          </div>
+        </div>
       ) : (
-        <div className="w-full h-full flex items-center justify-center p-2 sm:p-4">
+        <div className="w-full lg:h-full flex flex-col items-center justify-center p-2 sm:p-4 gap-3">
           {renderSvgStage()}
+          <div className="lg:hidden w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-xs space-y-2 shadow-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-extrabold text-violet-700 dark:text-violet-300">{activeExp.name}</span>
+              <span className="text-[11px] text-slate-500">{activeExp.stageLabel}</span>
+            </div>
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-2.5 leading-relaxed text-slate-700 dark:text-slate-200">
+              {expId === 'phy_chem_change' && (
+                station1Tab === 'ice'
+                  ? `المحطة 1 (الثلج): الحرارة ${iceTemp}°C — الحالة: ${iceTemp <= 0 ? 'صلب' : iceTemp < 100 ? 'سائل' : 'بخار ماء'} (تغير فيزيائي).`
+                  : station1Tab === 'sugar'
+                    ? `المحطة 2 (السكر): ${!sugarAdded ? 'أضف السكر ثم حرّك' : !sugarStirred ? 'ترسّب السكر في القاع' : !sugarEvaporated ? 'محلول سكري متجانس' : 'تبخر الماء واستعيدت بلورات السكر'} (تغير فيزيائي).`
+                    : `المحطة 3 (الورق): ${paperBurned ? 'احترق الورق وتكون رماد ودخان (تغير كيميائي لا رجعة فيه).' : 'ورقة سليمة قبل الاحتراق.'}`
+              )}
+              {expId === 'filtration_evap' && `المرحلة الحالية: ${mixStage === 'init' ? 'مخلوط رمل وملح وماء' : mixStage === 'mixed' ? 'تم المزج: ذاب الملح وبقي الرمل عالقاً' : mixStage === 'filtered' ? 'الترشيح: حجز الرمل ومرور المحلول الملحي' : 'التبخير: ترسّبت بلورات الملح النقي'}.`}
+              {expId === 'acids_bases' && `الكاشف: ${indicatorType === 'litmus' ? 'ورق تباع الشمس' : 'الملفوف الأحمر'} — تم اختبار ${Object.values(testedTubes).filter(Boolean).length} من 4 أنابيب.`}
+              {expId === 'reaction_rate' && `الزمن: ${rateTime.toFixed(1)} ث | تركيز الحمض: ${acidConc.toFixed(1)} M | قطعة (${lumpDuration} ث) مقابل مسحوق (${powderDuration} ث).`}
+              {expId === 'co2_prep' && `حالة التفاعل: ${co2Started ? `فوران نشط — تعكّر ماء الجير ${Math.round(co2Progress)}%` : 'أضف الخل لبدء تصاعد CO₂'}.`}
+              {expId === 'conductivity' && `المحلول: ${condSolution === 'distilled' ? 'ماء مقطر' : condSolution === 'sugar' ? 'محلول السكر' : 'محلول ملح الطعام'} — شدة التيار: ${condCurrentMa} mA (${condSolution === 'nacl' ? 'المصباح يضيء لوجود أيونات حرة' : 'لا يضيء'}).`}
+              {expId === 'titration' && `حجم NaOH المضاف: ${naohVol.toFixed(1)} mL | قيمة pH: ${titrationPh.toFixed(2)} (${titrationPh >= 8.2 ? 'نقطة التكافؤ — تغير لون الدليل' : 'وسط حمضي'}).`}
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">اضغط «التحكم» من الشريط السفلي لتنفيذ الخطوات أو «القياسات» للعرض في الجدول.</p>
+          </div>
         </div>
       )}
 
