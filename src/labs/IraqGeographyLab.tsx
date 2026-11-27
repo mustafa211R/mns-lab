@@ -1143,7 +1143,7 @@ export const IraqGeographyLab: React.FC<IraqGeographyLabProps> = ({
         ref={svgMapRef}
         viewBox="0 0 800 720"
         onClick={handleMapBackgroundClick}
-        className="w-full max-w-4xl flex-1 min-h-0 select-none rounded-2xl bg-[#071526] border border-slate-800 shadow-inner"
+        className="w-full max-w-[680px] aspect-[800/720] lg:max-w-4xl lg:flex-1 lg:min-h-0 lg:aspect-auto select-none rounded-2xl bg-[#071526] border border-slate-800 shadow-inner shrink-0"
       >
         <defs>
           <pattern id="geoGrid" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -1401,7 +1401,7 @@ export const IraqGeographyLab: React.FC<IraqGeographyLabProps> = ({
         ? (weatherDays.reduce((a, b) => a + b.temp, 0) / weatherDays.length).toFixed(1)
         : tempC;
       return (
-        <svg viewBox="0 0 800 500" className="w-full max-w-4xl flex-1 min-h-0 select-none rounded-2xl bg-[#0b172a] border border-slate-800">
+        <svg viewBox="0 0 800 500" className="w-full max-w-4xl aspect-[800/500] lg:flex-1 lg:min-h-0 lg:aspect-auto select-none rounded-2xl bg-[#0b172a] border border-slate-800 shrink-0">
           <rect x={16} y={16} width={768} height={468} rx={16} fill="#0f1e36" />
           <text x={400} y={48} fontSize={19} fontWeight="bold" fill="#fbbf24" textAnchor="middle">
             محطة الرصد الجوي اليومي — مدينة {weatherCity}
@@ -1488,7 +1488,7 @@ export const IraqGeographyLab: React.FC<IraqGeographyLabProps> = ({
       const tilt = Math.min(26, Math.max(6, slopeDeg * 0.75));
       const rainDropsCount = rainLevel === 'خفيف' ? 10 : rainLevel === 'متوسط' ? 18 : 28;
       return (
-        <svg viewBox="0 0 800 500" className="w-full max-w-4xl flex-1 min-h-0 select-none rounded-2xl bg-[#0c1a2e] border border-slate-800">
+        <svg viewBox="0 0 800 500" className="w-full max-w-4xl aspect-[800/500] lg:flex-1 lg:min-h-0 lg:aspect-auto select-none rounded-2xl bg-[#0c1a2e] border border-slate-800 shrink-0">
           <rect x={16} y={16} width={768} height={468} rx={16} fill="#0e223d" />
           <text x={400} y={46} fontSize={18} fontWeight="bold" fill="#fde047" textAnchor="middle">
             محاكاة التعرية المائية — زاوية الانحدار {slopeDeg}° (المطر: {rainLevel})
@@ -1576,7 +1576,7 @@ export const IraqGeographyLab: React.FC<IraqGeographyLabProps> = ({
       const startX = 100;
       const startY = 85;
       return (
-        <svg viewBox="0 0 800 500" className="w-full max-w-4xl flex-1 min-h-0 select-none rounded-2xl bg-[#0c1a2e] border border-slate-800">
+        <svg viewBox="0 0 800 500" className="w-full max-w-4xl aspect-[800/500] lg:flex-1 lg:min-h-0 lg:aspect-auto select-none rounded-2xl bg-[#0c1a2e] border border-slate-800 shrink-0">
           <rect x={16} y={16} width={768} height={468} rx={16} fill="#0f1f38" />
           <text x={400} y={48} fontSize={18} fontWeight="bold" fill="#fde047" textAnchor="middle">
             خريطة استخدامات الأرض للحي المحلي — اختر أداة وانقر على المربعات للتخطيط
@@ -1614,7 +1614,7 @@ export const IraqGeographyLab: React.FC<IraqGeographyLabProps> = ({
       const maxVal = Math.max(...ds.items.map((i) => i.val));
       const total = ds.items.reduce((a, b) => a + b.val, 0);
       return (
-        <svg viewBox="0 0 800 500" className="w-full max-w-4xl flex-1 min-h-0 select-none rounded-2xl bg-[#0c1a2e] border border-slate-800">
+        <svg viewBox="0 0 800 500" className="w-full max-w-4xl aspect-[800/500] lg:flex-1 lg:min-h-0 lg:aspect-auto select-none rounded-2xl bg-[#0c1a2e] border border-slate-800 shrink-0">
           <rect x={16} y={16} width={768} height={468} rx={16} fill="#0e1e34" />
           <text x={400} y={48} fontSize={19} fontWeight="bold" fill="#fbbf24" textAnchor="middle">{ds.name}</text>
           <line x1={90} y1={375} x2={720} y2={375} stroke="#64748b" strokeWidth={2.5} />
@@ -1667,6 +1667,53 @@ export const IraqGeographyLab: React.FC<IraqGeographyLabProps> = ({
       }}
       onOpenReport={() => setReportOpen(true)}
       stageRef={stageRef}
+      mobileHeaderActions={
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setActiveExpId('atlas')}
+            className={`min-h-[36px] rounded-lg px-2 text-[11px] font-bold cursor-pointer ${activeExpId === 'atlas' ? 'bg-amber-500 text-slate-950' : 'bg-white/15 text-white'}`}
+          >
+            2D
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveExpId('terrain_3d')}
+            className={`min-h-[36px] rounded-lg px-2 text-[11px] font-bold cursor-pointer ${activeExpId === 'terrain_3d' ? 'bg-amber-500 text-slate-950' : 'bg-white/15 text-white'}`}
+          >
+            3D
+          </button>
+        </div>
+      }
+      sideMenu={(closeMenu) => (
+        <div className="space-y-2">
+          {GEO_EXPS.map((ex) => {
+            const active = ex.id === activeExpId;
+            const done = completedList.includes(ex.id);
+            return (
+              <button
+                key={ex.id}
+                type="button"
+                onClick={() => {
+                  setActiveExpId(ex.id);
+                  closeMenu();
+                }}
+                className={`w-full min-h-[46px] flex items-center justify-between gap-2 rounded-xl border p-2.5 text-right text-xs transition-colors cursor-pointer ${
+                  active
+                    ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/50 text-sky-900 dark:text-sky-200 font-extrabold'
+                    : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                }`}
+              >
+                <div>
+                  <div className="text-[10px] font-bold text-sky-600 dark:text-sky-400">{ex.stage}</div>
+                  <div>{ex.shortTitle}</div>
+                </div>
+                {done && <span className="shrink-0 text-emerald-600 dark:text-emerald-400 font-bold">✓</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
       headerControls={
         <div className="flex items-center gap-1.5 overflow-x-auto max-w-full">
           <select
@@ -2092,15 +2139,22 @@ export const IraqGeographyLab: React.FC<IraqGeographyLabProps> = ({
       }
     >
       {activeExpId === 'terrain_3d' ? (
-        <Iraq3DTerrainView
-          exaggeration={exaggeration}
-          waterLevel={waterLevel}
-          onSelectPin={setPin3DInfo}
-        />
+        <div className="w-full h-full min-h-[340px] flex flex-col">
+          <div className="flex-1 min-h-[300px]">
+            <Iraq3DTerrainView
+              exaggeration={exaggeration}
+              waterLevel={waterLevel}
+              onSelectPin={setPin3DInfo}
+            />
+          </div>
+          <div className="lg:hidden p-3 bg-slate-900 text-sky-200 text-xs border-t border-slate-800">
+            <strong>المعلم المختار 3D:</strong> {pin3DInfo}
+          </div>
+        </div>
       ) : (
-        <div className="relative w-full h-full flex flex-col items-center justify-center p-2 sm:p-4 overflow-hidden">
+        <div className="relative w-full lg:h-full flex flex-col items-center lg:justify-center p-2 sm:p-4 gap-3">
           {activeExpId === 'quiz' && (
-            <div className="w-full max-w-2xl mb-2 rounded-2xl bg-slate-900 text-white p-3.5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 z-10">
+            <div className="w-full max-w-2xl rounded-2xl bg-slate-900 text-white p-3.5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 z-10 shrink-0">
               {quizFinished ? (
                 <div className="flex flex-1 items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
@@ -2125,6 +2179,120 @@ export const IraqGeographyLab: React.FC<IraqGeographyLabProps> = ({
           )}
 
           {renderRealisticIraqMap() || renderExperimentSvgStage()}
+
+          {/* Mobile Complete Details & Quick Controls Card */}
+          <div className="lg:hidden w-full max-w-2xl rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 text-xs space-y-2.5 shadow-xs shrink-0">
+            {(activeExpId === 'atlas' || activeExpId === 'quiz') && (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-extrabold text-sky-800 dark:text-sky-300 flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4" />
+                    <span>محافظة {selectedGov.name}</span>
+                  </span>
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-sky-600 text-white">{selectedGov.region}</span>
+                </div>
+                <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{selectedGov.summary}</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[11px] bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2">
+                  <div><strong>المساحة:</strong> {selectedGov.areaKm2} كم²</div>
+                  <div><strong>الأنهار:</strong> {selectedGov.rivers}</div>
+                  <div><strong>المناخ:</strong> {selectedGov.climate}</div>
+                </div>
+              </>
+            )}
+
+            {activeExpId === 'map_scale' && (
+              <div className="space-y-2">
+                <div className="font-extrabold text-sky-800 dark:text-sky-300">مسطرة الخريطة (1 : {mapScaleDenom.toLocaleString()})</div>
+                <div className="grid grid-cols-3 gap-2 text-center bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2">
+                  <div><div className="text-[10px] text-slate-500">النقاط</div><div className="font-bold font-mono-num">{rulerPts.length}</div></div>
+                  <div><div className="text-[10px] text-slate-500">على الخريطة</div><div className="font-bold font-mono-num">{rulerStats.mapCm.toFixed(2)} cm</div></div>
+                  <div><div className="text-[10px] text-slate-500">الحقيقية</div><div className="font-bold text-emerald-600 font-mono-num">{Math.round(rulerStats.totalKm)} km</div></div>
+                </div>
+                <button type="button" onClick={() => setRulerPts([])} className="w-full min-h-[38px] rounded-xl border border-slate-300 dark:border-slate-700 font-bold cursor-pointer">
+                  🧹 مسح نقاط المسطرة (انقر على الخريطة)
+                </button>
+              </div>
+            )}
+
+            {activeExpId === 'climate_maps' && (
+              <div className="space-y-2">
+                <div className="font-extrabold text-sky-800 dark:text-sky-300">مقارنة {stationA.name} 🆚 {stationB.name}</div>
+                <div className="grid grid-cols-3 text-center gap-1 bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2 font-bold">
+                  <div className="text-slate-500">العنصر</div><div>{stationA.name}</div><div>{stationB.name}</div>
+                  <div className="text-slate-600">الأمطار</div><div className="font-mono-num">{stationA.rainMm} mm</div><div className="font-mono-num">{stationB.rainMm} mm</div>
+                  <div className="text-slate-600">تموز</div><div className="font-mono-num">{stationA.julyC}°C</div><div className="font-mono-num">{stationB.julyC}°C</div>
+                  <div className="text-slate-600">ك2</div><div className="font-mono-num">{stationA.janC}°C</div><div className="font-mono-num">{stationB.janC}°C</div>
+                </div>
+              </div>
+            )}
+
+            {activeExpId === 'weather_obs' && (
+              <div className="grid grid-cols-2 gap-2 bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5">
+                <div><strong>المدينة:</strong> {weatherCity} ({skyCond})</div>
+                <div><strong>الحرارة:</strong> {tempC}°C</div>
+                <div><strong>الرياح:</strong> {windDir}</div>
+                <div><strong>السرعة:</strong> {windSpeed} km/h</div>
+              </div>
+            )}
+
+            {activeExpId === 'water_erosion' && (
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2 bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2.5">
+                  <div className="text-rose-600 font-bold">التربة العارية: {erosionStats.bareLossG} g</div>
+                  <div className="text-emerald-600 font-bold">المزروعة: {erosionStats.vegLossG} g</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setErosionProgress(0); setRaining(true); }}
+                  className="w-full min-h-[40px] rounded-xl bg-sky-600 text-white font-bold cursor-pointer"
+                >
+                  🌧 ابدأ هطول الأمطار ({rainLevel} - {slopeDeg}°)
+                </button>
+              </div>
+            )}
+
+            {activeExpId === 'urban_landuse' && (
+              <div className="space-y-2">
+                <div className="font-bold text-sky-800 dark:text-sky-300">
+                  السكان: {landStats.estPop} نسمة | سكني {landStats.pct('res')}% | خضراء {landStats.pct('agr') + landStats.pct('park')}%
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(Object.entries(LAND_USE_TYPES) as Array<[LandUseKey, { name: string; color: string; emoji: string }]>).map(([k, v]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setActiveBrush(k)}
+                      className={`min-h-[38px] rounded-xl px-2 py-1 text-[11px] font-bold border cursor-pointer ${activeBrush === k ? 'ring-2 ring-sky-500 bg-slate-900 text-white' : 'border-slate-300 dark:border-slate-700'}`}
+                    >
+                      {v.emoji} {v.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activeExpId === 'resource_stats' && (
+              <div className="space-y-2">
+                <div className="font-extrabold text-sky-800 dark:text-sky-300">{RESOURCE_DATASETS[resourceKey].name}</div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {RESOURCE_DATASETS[resourceKey].items.map((it) => (
+                    <div key={it.label} className="flex items-center justify-between rounded-lg bg-slate-50 dark:bg-slate-800/70 px-2.5 py-1.5">
+                      <span>{it.label}</span>
+                      <strong className="font-mono-num">{it.val}</strong>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleRecordExp}
+              className="w-full min-h-[40px] rounded-xl bg-emerald-600 text-white font-bold cursor-pointer"
+            >
+              📌 سجّل القراءة في الدفتر ({savedLogs.length})
+            </button>
+          </div>
         </div>
       )}
 
